@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>MuzixPro — Music Library</title>
+<link rel="preload" as="image" href="assets/images/mojave-desert.webp">
+<link rel="preload" as="image" href="assets/images/dusty-attic.webp">
+<link rel="preload" as="image" href="assets/images/deep-space.webp">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<main class="app" id="main-content" tabindex="-1">
+<header class="top"><div class="brand">Muzix<span>Pro</span></div><div class="top-actions"><button type="button" class="circle" aria-label="Casting information">⌁</button><button type="button" class="circle" aria-label="Account information">◉</button></div></header>
+<form id="search-form" class="search-wrap" role="search"><span class="search-icon">⌕</span><input id="search" type="search" placeholder="Search songs, artists, videos" autocomplete="off" aria-label="Search songs, artists, and videos"><button class="clear" id="clear" type="button" aria-label="Clear search">×</button></form>
+<section id="home" class="page active">
+<div class="pills"><button class="pill active">For You</button><button class="pill">Trending</button><button class="pill">Recently Played</button></div>
+<div class="section-head"><h2>Recently played</h2><span class="subtle">See all</span></div>
+<div class="track-list" id="recent-list" aria-live="polite"></div>
+</section>
+<section id="library" class="page">
+<div class="section-head"><h2>Your Library</h2><button class="pill" id="new-playlist">＋ Playlist</button></div>
+<div class="pills"><button class="pill active">All</button><button class="pill">Playlists</button><button class="pill">Albums</button></div>
+<div class="library-grid" id="playlist-grid" style="margin-top:14px" aria-label="Your playlists"></div>
+<div class="section-head"><h2>Songs</h2></div><div class="track-list" id="library-list" aria-live="polite"></div>
+</section>
+<section id="downloads" class="page">
+<div class="section-head"><h2>Downloads</h2><span class="subtle" id="download-count">0 items</span></div>
+<div class="download-card"><div class="download-symbol">↓</div><div><strong>Available offline</strong><p>Your saved music will appear here.</p></div></div>
+<div class="section-head"><h2>Downloaded</h2></div>
+<div id="download-list" class="track-list" aria-live="polite"></div>
+</section>
+<section id="search-page" class="page">
+<div class="section-head"><h2>Search</h2></div><div class="track-list" id="search-results" aria-live="polite"></div><div class="empty" id="search-empty">Search songs, artists, or videos.</div>
+</section>
+
+</main>
+<div class="player" role="region" aria-label="Audio player"><img class="player-cover" id="player-cover" src="https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=120&auto=format&fit=crop&q=70" alt=""><div class="player-meta"><b id="player-title">Choose something to play</b><small id="player-artist">Your music library</small></div><button type="button" class="play" aria-label="Play">▶</button><button type="button" class="play" aria-label="Next track">»</button></div>
+<nav class="nav" aria-label="Main navigation"><div class="nav-inner">
+<button type="button" class="active" data-page="home" aria-current="page"><span>⌂</span>Home</button><button type="button" data-page="search-page"><span>⌕</span>Search</button><button type="button" data-page="library"><span>▤</span>Library</button><button type="button" data-page="downloads"><span>⇩</span>Downloads</button>
+</div></nav>
+<div id="action-sheet" class="sheet-backdrop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-grabber"></div><h3 id="sheet-title">Song options</h3>
+    <button type="button" data-action="play">▶　Play</button>
+    <button type="button" data-action="favorite">♡　Add to Favorites</button>
+    <button type="button" data-action="download">↓　Add to Downloads</button>
+    <button type="button" data-action="close" class="sheet-cancel">Cancel</button>
+  </div>
+</div>
+<div id="playlist-dialog" class="sheet-backdrop" hidden>
+  <div class="sheet dialog-sheet" role="dialog" aria-modal="true" aria-labelledby="playlist-title">
+    <div class="sheet-grabber"></div><h3 id="playlist-title">New playlist</h3>
+    <label class="visually-hidden" for="playlist-name">Playlist name</label>
+    <input id="playlist-name" type="text" maxlength="40" placeholder="Playlist name" autocomplete="off">
+    <button type="button" data-action="create-playlist" class="primary-action">Create playlist</button>
+    <button type="button" data-action="close-playlist" class="sheet-cancel">Cancel</button>
+  </div>
+</div>
+<script src="js/navigation.js" defer></script>
+<script src="js/ui.js" defer></script>
+<script src="js/player.js" defer></script>
+<script src="js/library.js" defer></script>
+<script src="js/downloads.js" defer></script>
+<script src="js/search.js" defer></script>
+<script src="js/storage.js" defer></script>
+<script src="js/modals.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
