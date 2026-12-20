@@ -6,9 +6,15 @@ MuzixPro is a static browser-based music-library interface. It can be hosted on 
 
 Open `index.html` in a modern browser. For the most reliable behavior, serve the folder with a local static HTTP server and open its URL. No build step or package installation is required.
 
-## Add playable audio
+## Add your own audio and video
 
-The included catalog is demonstration data and does not contain audio files. To make a track playable, add an `audioUrl` property to its object in `js/app.js`:
+Use the **＋** button in the top-right corner to select audio or video files from your device. MuzixPro stores the selected file data in the browser's IndexedDB storage, so the files remain in the in-app media list after you close and reopen the site on the same browser and device. Browser storage can still be cleared by the user or evicted by the browser, and available space varies by device.
+
+Audio playback uses the browser's HTML5 audio engine. Video playback uses the browser's native video controls and includes Fullscreen and Picture in Picture when supported. Supported formats and codecs depend on the browser and device; no web app can play literally every media format.
+
+## Add catalog audio sources
+
+The included catalog is demonstration data and does not contain audio files. To make a built-in sample track playable, add an `audioUrl` property to its object in `js/app.js`:
 
 ```js
 {
@@ -28,14 +34,15 @@ Use audio files you own or are authorized to host. The browser must be able to a
 - Favorites, Downloads, playlist names, and recently played history are saved in browser local storage.
 - The current playlist feature stores playlist names; adding/removing tracks from custom playlists is not implemented yet.
 - Download entries are saved library references, not an offline audio downloader. Actual offline audio requires downloadable audio files and a download/cache workflow.
-- Casting and account sign-in are not implemented; the header controls explain those limitations.
+- Casting is not implemented. The plus button opens the local audio/video file picker.
 
 ## Project structure
 
 - `index.html` — application markup and module loading
 - `css/style.css` — responsive styling
 - `js/app.js` — application integration and sample catalog
-- `js/player.js` — HTML5 audio engine and playback controls
+- `js/player.js` — HTML5 audio engine, playback controls, and Media Session integration
+- `js/media.js` — IndexedDB-backed user audio/video library and video player
 - `js/storage.js` — local persistence
 - `js/library.js` — Favorites and playlist-name management
 - `js/downloads.js` — saved download-list management
@@ -44,3 +51,7 @@ Use audio files you own or are authorized to host. The browser must be able to a
 - `js/modals.js` — action sheet and playlist dialog
 - `js/ui.js` — shared rendering and empty states
 - `assets/images/` — matching empty-state illustrations
+
+## Background playback notes
+
+MuzixPro uses the browser Media Session API for lock-screen metadata and media controls where available. Audio may continue while the app is backgrounded or the phone is locked, but this is controlled by the operating system, browser, power-saving settings, and user permissions. A GitHub Pages website cannot guarantee Spotify-style background playback on every iPhone/browser configuration. Video playback in the background is especially platform-dependent; Picture in Picture is provided when the browser supports it. For the most consistent iPhone behavior, add the site to the Home Screen and test playback on the target iOS version.
