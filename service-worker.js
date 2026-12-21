@@ -1,4 +1,4 @@
-const CACHE = "muzixpro-shell-v6";
+const CACHE = "muzixpro-shell-v7";
 const SHELL = ["./", "./index.html", "./css/style.css", "./js/first-run.js",
  "./js/navigation.js", "./js/ui.js", "./js/player.js", "./js/media.js",
  "./js/library.js", "./js/playlists.js", "./js/downloads.js", "./js/download-engine.js", "./js/search.js", "./js/storage.js",

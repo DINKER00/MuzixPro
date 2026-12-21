@@ -102,7 +102,8 @@
       video.controls = false; video.hidden = false; video.pause(); video.src = source; video.load();
       video.setAttribute("autoPictureInPicture", "");
       $("#player-adjust-panel").hidden = true;
-      $("#player-adjust").setAttribute("aria-expanded", "false");
+      $("#player-more").setAttribute("aria-expanded", "false");
+      $("#player-quality").disabled = true;
       $("#player-toggle").disabled = false;
       $("#player-back-10").disabled = false;
       $("#player-forward-10").disabled = false;
@@ -223,6 +224,8 @@
     window.MuzixProPlayer.getAudioElement().pause();
     video.pause(); video.removeAttribute("src"); video.load(); video.hidden = true;
     frame.hidden = false;
+    video.hidden = true;
+    frame.style.display = "block";
     if (!ytPlayer) frame.replaceChildren();
     $("#player-toggle").disabled = false;
     $("#player-back-10").disabled = false;
@@ -230,7 +233,8 @@
     $("#video-player-title").textContent = title || "Video";
     $("#video-player-artist").textContent = artist || "YouTube";
     $("#player-adjust-panel").hidden = true;
-    $("#player-adjust").setAttribute("aria-expanded", "false");
+    $("#player-more").setAttribute("aria-expanded", "false");
+    $("#player-quality").value = "default";
     $("#player-speed").value = "1";
     setFavoriteButton(false);
     setPlayerStatus("Connecting to YouTube…");
@@ -246,14 +250,15 @@
         setPlayerStatus("Loading video…");
         return;
       }
+      frame.replaceChildren();
       ytPlayer = new YT.Player(frame, {
-        videoId,
+        width: "100%", height: "100%", videoId,
         playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, iv_load_policy: 3, enablejsapi: 1, origin: location.origin },
         events: {
           onReady: event => {
             if (activeYouTubeId !== videoId) { event.target.stopVideo(); return; }
             const iframe = event.target.getIframe?.();
-            if (iframe) { iframe.title = `YouTube video: ${title || "Video"}`; iframe.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture"); }
+            if (iframe) { iframe.title = `YouTube video: ${title || "Video"}`; iframe.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen"); iframe.setAttribute("allowfullscreen", ""); iframe.style.width = "100%"; iframe.style.height = "100%"; iframe.style.border = "0"; }
             setPlayerStatus("Ready");
             event.target.playVideo();
             syncPlayerUI(event.target.getCurrentTime(), event.target.getDuration(), false);
@@ -271,8 +276,9 @@
       // Keep a usable official embed as a fallback if the IFrame API is blocked.
       const fallback = document.createElement("iframe");
       fallback.title = `YouTube video: ${title || "Video"}`;
-      fallback.allow = "autoplay; encrypted-media; picture-in-picture";
+      fallback.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       fallback.allowFullscreen = true;
+      fallback.style.width = "100%"; fallback.style.height = "100%"; fallback.style.border = "0";
       fallback.src = `https://www.youtube.com/embed/${videoId}?autoplay=0&playsinline=1&controls=1&rel=0`;
       frame.replaceChildren(fallback);
       setPlayerStatus("Custom controls could not connect; YouTube's built-in controls are available instead.");
@@ -368,10 +374,8 @@
     const toggleAdjustPanel = () => {
       const panel = $("#player-adjust-panel"), open = panel.hidden;
       panel.hidden = !open;
-      $("#player-adjust").setAttribute("aria-expanded", String(open));
       $("#player-more")?.setAttribute("aria-expanded", String(open));
     };
-    $("#player-adjust")?.addEventListener("click", toggleAdjustPanel);
     $("#player-more")?.addEventListener("click", toggleAdjustPanel);
     $("#player-speed")?.addEventListener("change", e => {
       const speed = Number(e.target.value);
@@ -382,6 +386,43 @@
           else { e.target.value = String(ytPlayer.getPlaybackRate?.() || 1); setPlayerStatus("That playback speed is not available for this YouTube video."); }
         }
       } else $("#media-video").playbackRate = speed;
+    });
+    $("#player-quality")?.addEventListener("change", event => {
+      if (activeMediaKind !== "youtube" || !ytPlayer?.setPlaybackQuality) {
+        event.target.value = "default";
+        setPlayerStatus("Quality selection is available for YouTube playback only.");
+        return;
+      }
+      const requested = event.target.value;
+      if (requested === "default") {
+        ytPlayer.setPlaybackQuality("default");
+        setPlayerStatus("YouTube is choosing the streaming quality automatically.");
+        return;
+      }
+      const available = ytPlayer.getAvailableQualityLevels?.() || [];
+      const aliases = { highres: ["highres", "hd2160", "hd1440", "hd1080", "hd720", "large", "medium", "small"], hd2160: ["hd2160"], hd1440: ["hd1440"], hd1080: ["hd1080"], hd720: ["hd720"], large: ["large"], medium: ["medium"], small: ["small"] };
+      const actual = (aliases[requested] || [requested]).find(level => available.includes(level));
+      if (!actual) {
+        event.target.value = "default";
+        setPlayerStatus("That quality is not available for this video. YouTube will choose automatically.");
+        return;
+      }
+      ytPlayer.setPlaybackQuality(actual);
+      setPlayerStatus(`Requested ${requested === "highres" ? "highest available" : event.target.selectedOptions[0].text} quality; YouTube may adjust it automatically.`);
+    });
+    $("#player-fullscreen")?.addEventListener("click", async () => {
+      const stage = $("#player-media-stage");
+      try {
+        if (document.fullscreenElement === stage) await document.exitFullscreen();
+        else if (stage?.requestFullscreen) await stage.requestFullscreen();
+        else if (stage?.webkitRequestFullscreen) stage.webkitRequestFullscreen();
+        else setPlayerStatus("Fullscreen is not supported by this browser.");
+      } catch (_) { setPlayerStatus("The browser did not allow fullscreen playback."); }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      const active = document.fullscreenElement === $("#player-media-stage");
+      const button = $("#player-fullscreen");
+      if (button) { button.textContent = active ? "⤢" : "⛶"; button.setAttribute("aria-label", active ? "Exit fullscreen" : "Enter fullscreen"); }
     });
     $("#player-favorite")?.addEventListener("click", () => {
       if (!activeYouTubeId) return;
