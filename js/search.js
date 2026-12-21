@@ -46,12 +46,10 @@
       results.replaceChildren();
       if (count) count.textContent = `${items.length} ${items.length === 1 ? "result" : "results"}`;
       for (const video of items) {
-        const button = document.createElement("button");
-        button.type = "button";
+        const button = document.createElement("article");
         button.className = "youtube-result";
         button.dataset.videoId = video.id;
         button.dataset.videoTitle = video.title;
-        button.setAttribute("aria-label", `Play ${video.title} by ${video.author}`);
 
         const image = document.createElement("img");
         image.className = "youtube-thumb";
@@ -82,7 +80,7 @@
         play.className = "youtube-result-play";
         play.textContent = "▶";
         play.setAttribute("aria-hidden", "true");
-        const add = document.createElement("span"); add.className = "youtube-add"; add.textContent = "＋"; add.title = "Add to playlist"; add.dataset.addYoutube = video.id; add.dataset.addTitle = video.title; add.dataset.addAuthor = video.author;
+        const add = document.createElement("button"); add.type = "button"; add.className = "youtube-add"; add.textContent = "+"; add.title = "Add to playlist"; add.setAttribute("aria-label", `Add ${video.title} to a playlist`); add.dataset.addYoutube = video.id; add.dataset.addTitle = video.title; add.dataset.addAuthor = video.author;
         button.append(image, body, add, play);
         results.append(button);
       }
@@ -177,6 +175,17 @@
       input.focus();
     });
     results.addEventListener("click", event => {
+      const add = event.target.closest("[data-add-youtube]");
+      if (add) {
+        event.preventDefault();
+        event.stopPropagation();
+        window.MuzixProPlaylists?.chooseYouTube({
+          id: add.dataset.addYoutube,
+          title: add.dataset.addTitle,
+          artist: add.dataset.addAuthor
+        });
+        return;
+      }
       const result = event.target.closest("[data-video-id]");
       if (result) window.MuzixProMedia?.playYouTube(result.dataset.videoId, result.dataset.videoTitle);
     });

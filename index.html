@@ -8,11 +8,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="MuzixPro">
+<meta name="apple-mobile-web-app-title" content="Muzix Pro">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="assets/icons/muzixpro.svg">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-<title>MuzixPro — Music Library</title>
+<title>Muzix Pro — Music Library</title>
 <link rel="preload" as="image" href="assets/images/mojave-desert.webp">
 <link rel="preload" as="image" href="assets/images/dusty-attic.webp">
 <link rel="preload" as="image" href="assets/images/black-hole.webp">
@@ -32,7 +32,7 @@
 <div class="playlist-create-row"><button type="button" id="create-audio-playlist">＋ Audio playlist</button><button type="button" id="create-video-playlist">＋ Video playlist</button></div>
 <div id="playlist-grid" class="library-grid" aria-live="polite"></div>
 <section id="playlist-detail" hidden><div class="section-head"><button type="button" id="playlist-back">← Playlists</button><h2 id="playlist-detail-title"></h2><button type="button" id="playlist-rename">Rename</button></div>
-<div class="playlist-tools"><button type="button" id="playlist-play">▶ Play</button><button type="button" id="playlist-shuffle">Shuffle</button><button type="button" id="playlist-delete">Delete playlist</button></div><div id="playlist-items" class="track-list"></div></section>
+<div class="playlist-tools"><button type="button" id="playlist-play">▶ Play</button><button type="button" id="playlist-shuffle">Shuffle</button><button type="button" id="playlist-edit-icon">Edit playlist icon</button><button type="button" id="playlist-delete">Delete playlist</button></div><div id="playlist-items" class="track-list"></div></section>
 <div class="track-list" id="library-list" aria-live="polite"></div>
 </section>
 <section id="downloads" class="page">
@@ -70,6 +70,22 @@
     <button type="button" data-action="close" class="sheet-cancel">Cancel</button>
   </div>
 </div>
+
+
+<div id="playlist-icon-editor" class="icon-editor-backdrop" hidden>
+  <section class="icon-editor" role="dialog" aria-modal="true" aria-labelledby="icon-editor-title">
+    <header><h2 id="icon-editor-title">Create playlist icon</h2><button type="button" id="icon-editor-close" aria-label="Close">×</button></header>
+    <canvas id="playlist-icon-canvas" width="512" height="512" aria-label="Playlist icon drawing canvas"></canvas>
+    <div class="icon-editor-controls">
+      <label>Tool<select id="icon-tool"><option value="draw">Draw</option><option value="text">Text</option></select></label>
+      <label>Color<input id="icon-color" type="color" value="#ff4e70"></label>
+      <label>Brush size<input id="icon-brush" type="range" min="2" max="48" value="12"></label>
+      <label>Text<input id="icon-text" type="text" maxlength="24" placeholder="Your text"></label>
+    </div>
+    <div class="icon-editor-actions"><button type="button" id="icon-upload">Upload image</button><button type="button" id="icon-clear">Clear</button><button type="button" id="icon-save" class="primary-action">Save icon</button></div>
+  </section>
+</div>
+<input id="playlist-icon-file" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
 
 <input id="media-file-input" class="visually-hidden" type="file" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.ogg,.flac,.opus,.mp4,.m4v,.mov,.webm,.ogv,.mpeg,.mpg,.3gp,.avi,.mkv" multiple>
 <div id="video-player-modal" class="video-backdrop" hidden>
