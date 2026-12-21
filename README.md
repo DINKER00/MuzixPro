@@ -14,7 +14,7 @@ Audio playback uses the browser's HTML5 audio engine. Video playback uses the br
 
 ## Current scope
 
-- Search covers saved library items; locally added files are available in Downloads.
+- Search queries YouTube and displays video results inside MuzixPro. Selecting a result opens it in MuzixPro’s existing video-player modal using YouTube’s official embedded playback frame. Search metadata is retrieved through public Invidious instances, so no API key or setup is required; public instances can be rate-limited or temporarily unavailable.
 - Previously stored sample tracks are filtered out; there is no built-in demo music, album, or playlist catalog.
 - Locally added files are stored in IndexedDB and appear in Downloads. Other file types are offered as file downloads; playback depends on browser codec support.
 - Casting is not implemented.
@@ -29,7 +29,7 @@ Audio playback uses the browser's HTML5 audio engine. Video playback uses the br
 - `js/storage.js` — local persistence
 - `js/library.js` — saved Favorites rendering
 - `js/downloads.js` — saved download-list management
-- `js/search.js` — search behavior
+- `js/search.js` — in-app YouTube search and result selection
 - `js/navigation.js` — page navigation
 - `js/modals.js` — track action sheet
 - `js/ui.js` — shared rendering and empty states

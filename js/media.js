@@ -52,10 +52,9 @@
     list.replaceChildren();
     if (count) count.textContent = `${items.length} ${items.length === 1 ? "item" : "items"}`;
     if (!items.length) {
-      const empty = document.createElement("div"); empty.className = "empty-state";
-      const image = document.createElement("img"); image.className = "empty-state-image"; image.src = "assets/images/deep-space.webp"; image.alt = "Deep space";
-      const text = document.createElement("p"); text.textContent = "Emptier than the space between stars.";
-      empty.append(image, text); list.append(empty); return;
+      const template = document.createElement("template");
+      template.innerHTML = window.MuzixProUI.renderEmptyState();
+      list.append(template.content.firstElementChild); return;
     }
     items.sort((a,b) => (b.addedAt || 0) - (a.addedAt || 0));
     for (const item of items) {
@@ -114,8 +113,22 @@
     try { await remove(fileId); const cached = objectURLs.get(fileId); if (cached) URL.revokeObjectURL(cached); objectURLs.delete(fileId); await refresh(); }
     catch (error) { message(`Could not remove this file. ${error.message || ""}`); }
   }
+  function playYouTube(videoId, title) {
+    if (!/^[A-Za-z0-9_-]{11}$/.test(String(videoId || ""))) return;
+    const video = $("#media-video");
+    const frame = $("#youtube-video");
+    if (!video || !frame) return;
+    window.MuzixProPlayer.getAudioElement().pause();
+    video.pause(); video.removeAttribute("src"); video.load(); video.hidden = true;
+    $("#video-player-title").textContent = title || "Video";
+    frame.hidden = false;
+    frame.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0`;
+    $("#video-player-modal").hidden = false;
+  }
   function closeVideo() {
-    const video = $("#media-video"); video.pause(); video.removeAttribute("src"); video.load(); $("#video-player-modal").hidden = true;
+    const video = $("#media-video"); video.pause(); video.removeAttribute("src"); video.load(); video.hidden = false;
+    const youtube = $("#youtube-video"); if (youtube) { youtube.src = "about:blank"; youtube.hidden = true; }
+    $("#video-player-modal").hidden = true;
     if ("mediaSession" in navigator) { try { navigator.mediaSession.playbackState = "none"; } catch (_) {} window.MuzixProPlayer.restoreMediaSession(); }
   }
   async function attemptPictureInPicture() {
@@ -145,5 +158,5 @@
     refresh();
   }
   init();
-  window.MuzixProMedia = Object.freeze({ refresh, addFiles, playItem, closeVideo });
+  window.MuzixProMedia = Object.freeze({ refresh, addFiles, playItem, playYouTube, closeVideo });
 })();

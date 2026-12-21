@@ -14,6 +14,9 @@ function setPage(id) {
   document.querySelectorAll(".page").forEach(page => {
     page.classList.toggle("active", page.id === id);
   });
+
+  // Give empty pages a fresh weighted illustration whenever navigation changes.
+  window.MuzixProUI?.refreshEmptyStates();
 }
 
 document.querySelectorAll(".nav [data-page]").forEach(button => {

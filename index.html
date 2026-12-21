@@ -15,13 +15,13 @@
 <title>MuzixPro — Music Library</title>
 <link rel="preload" as="image" href="assets/images/mojave-desert.webp">
 <link rel="preload" as="image" href="assets/images/dusty-attic.webp">
-<link rel="preload" as="image" href="assets/images/deep-space.webp">
+<link rel="preload" as="image" href="assets/images/black-hole.webp">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
 <main class="app" id="main-content" tabindex="-1">
-<header class="top"><div class="brand">Muzix<span>Pro</span></div><div class="top-actions"><button type="button" class="circle add-media-button" id="add-media" aria-label="Add files" title="Add files">＋</button></div></header>
+<header class="top"><div class="brand"><img src="assets/icons/muzixpro.svg" alt="" class="brand-icon">Muzix<span>Pro</span></div><div class="top-actions"><button type="button" class="circle add-media-button" id="add-media" aria-label="Add files" title="Add files">＋</button></div></header>
 <form id="search-form" class="search-wrap" role="search"><span class="search-icon">⌕</span><input id="search" type="search" placeholder="Search songs, artists, videos" autocomplete="off" aria-label="Search songs, artists, and videos"><button class="clear" id="clear" type="button" aria-label="Clear search">×</button></form>
 <section id="home" class="page active">
 <div class="section-head"><h2>Recently played</h2></div>
@@ -36,7 +36,12 @@
 <div id="download-list" class="media-list" aria-live="polite"></div>
 </section>
 <section id="search-page" class="page">
-<div class="section-head"><h2>Search</h2></div><div class="track-list" id="search-results" aria-live="polite"></div><div class="empty" id="search-empty">Search songs, artists, or videos.</div>
+<div class="section-head"><h2>Search Results</h2><span class="subtle" id="youtube-result-count"></span></div>
+<div class="youtube-search-card">
+  <p>Search for music, videos, artists, or anything else. Results appear right here in MuzixPro.</p>
+  <p class="youtube-status" id="youtube-status" role="status" aria-live="polite">Enter a search above to find YouTube videos.</p>
+  <div id="youtube-results" class="youtube-results" aria-live="polite"></div>
+</div>
 </section>
 
 </main>
@@ -60,6 +65,7 @@
   <section class="video-dialog" role="dialog" aria-modal="true" aria-labelledby="video-player-title">
     <header class="video-header"><div id="video-player-title">Video</div><button type="button" id="close-video" class="video-close" aria-label="Close video player">×</button></header>
     <video id="media-video" controls playsinline preload="metadata"></video>
+    <iframe id="youtube-video" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen hidden></iframe>
     
   </section>
 </div>
