@@ -14,7 +14,7 @@ Audio playback uses the browser's HTML5 audio engine. Video playback uses the br
 
 ## Current scope
 
-- Search queries YouTube and displays video results inside MuzixPro. Selecting a result opens it in MuzixPro’s existing video-player modal using YouTube’s official embedded playback frame. Search metadata is retrieved through public Invidious instances, so no API key or setup is required; public instances can be rate-limited or temporarily unavailable.
+- Search queries YouTube through a short failover list of public Invidious instances and displays video results inside MuzixPro. This avoids a Google API key, but it depends on independent public services that can be rate-limited, offline, or block browser (CORS) requests. Selecting a result opens it in MuzixPro’s existing video-player modal using YouTube’s official embedded playback frame.
 - Previously stored sample tracks are filtered out; there is no built-in demo music, album, or playlist catalog.
 - Locally added files are stored in IndexedDB and appear in Downloads. Other file types are offered as file downloads; playback depends on browser codec support.
 - Casting is not implemented.

@@ -1,118 +1,185 @@
 (() => {
-"use strict";
+  "use strict";
+  const $ = selector => document.querySelector(selector);
 
-const INSTANCES = [
-  "https://yewtu.be",
-  "https://inv.nadeko.net",
-  "https://invidious.nerdvpn.de"
-];
-const $ = selector => document.querySelector(selector);
+  // Public Invidious instances expose a YouTube-compatible search index without
+  // requiring a Google API key. Public instances can be busy or unavailable, so
+  // try the currently documented instances in sequence.
+  const INSTANCES = [
+    "https://inv.nadeko.net",
+    "https://invidious.nerdvpn.de",
+    "https://yt.chocolatemoo53.com",
+    "https://invidious.tiekoetter.com"
+  ];
+  const REQUEST_TIMEOUT_MS = 9000;
+  const MAX_RESULTS = 20;
 
-function init({ navigation }) {
-  const input = $("#search");
-  const form = $("#search-form");
-  const clear = $("#clear");
-  const status = $("#youtube-status");
-  const results = $("#youtube-results");
-  const count = $("#youtube-result-count");
-  if (!input || !form || !clear || !results) return;
-
-  let requestNumber = 0;
-  let activeController = null;
-
-  function setStatus(message) { if (status) status.textContent = message; }
-  function formatViews(value) {
-    const n = Number(value || 0);
-    if (!n) return "";
-    return `${new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(n)} views`;
+  function normalizeVideo(item) {
+    const id = String(item.videoId || item.id || "");
+    if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+    const thumbnails = Array.isArray(item.videoThumbnails) ? item.videoThumbnails : [];
+    const preferred = thumbnails.find(image => image.quality === "medium") ||
+      thumbnails.find(image => image.quality === "high") || thumbnails[thumbnails.length - 1];
+    return {
+      id,
+      title: String(item.title || "Untitled video"),
+      author: String(item.author || "YouTube creator"),
+      published: String(item.publishedText || ""),
+      views: Number(item.viewCount || 0),
+      thumbnail: preferred && preferred.url ? preferred.url : `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
+    };
   }
-  function formatDuration(seconds) {
-    const n = Math.max(0, Number(seconds || 0));
-    if (!n) return "";
-    const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = n % 60;
-    return h ? `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}` : `${m}:${String(s).padStart(2,"0")}`;
-  }
-  function thumbnail(video) {
-    const thumbs = Array.isArray(video.videoThumbnails) ? video.videoThumbnails : [];
-    return thumbs.find(t => t.quality === "maxres")?.url || thumbs.find(t => t.quality === "high")?.url || thumbs.at(-1)?.url || `https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg`;
-  }
-  function render(items) {
-    results.replaceChildren();
-    if (count) count.textContent = `${items.length} ${items.length === 1 ? "result" : "results"}`;
-    for (const video of items) {
-      if (!video.videoId || video.type && video.type !== "video") continue;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "youtube-result";
-      button.dataset.videoId = video.videoId;
-      button.dataset.videoTitle = video.title || "YouTube video";
-      const image = document.createElement("img");
-      image.className = "youtube-thumb";
-      image.loading = "lazy";
-      image.alt = "";
-      image.src = thumbnail(video);
-      const body = document.createElement("span"); body.className = "youtube-result-body";
-      const title = document.createElement("strong"); title.className = "youtube-result-title"; title.textContent = video.title || "Untitled video";
-      const author = document.createElement("span"); author.className = "youtube-result-author"; author.textContent = video.author || "YouTube creator";
-      const meta = document.createElement("span"); meta.className = "youtube-result-meta";
-      meta.textContent = [formatViews(video.viewCount), video.publishedText, formatDuration(video.lengthSeconds)].filter(Boolean).join(" · ");
-      body.append(title, author, meta);
-      const play = document.createElement("span"); play.className = "youtube-result-play"; play.textContent = "▶"; play.setAttribute("aria-hidden", "true");
-      button.append(image, body, play);
-      results.append(button);
+
+  function init({ navigation }) {
+    const input = $("#search"), form = $("#search-form"), clear = $("#clear");
+    const status = $("#youtube-status"), results = $("#youtube-results"), count = $("#youtube-result-count");
+    if (!input || !form || !clear || !results) return;
+
+    let requestNumber = 0;
+    let activeController = null;
+
+    function setStatus(message) { if (status) status.textContent = message; }
+    function setBusy(busy) {
+      form.setAttribute("aria-busy", String(busy));
     }
-    if (!results.children.length) {
-      const empty = document.createElement("p"); empty.className = "youtube-no-results"; empty.textContent = "No videos were found for that search.";
-      results.append(empty);
-    }
-  }
+    function render(items) {
+      results.replaceChildren();
+      if (count) count.textContent = `${items.length} ${items.length === 1 ? "result" : "results"}`;
+      for (const video of items) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "youtube-result";
+        button.dataset.videoId = video.id;
+        button.dataset.videoTitle = video.title;
+        button.setAttribute("aria-label", `Play ${video.title} by ${video.author}`);
 
-  async function searchYouTube() {
-    const query = input.value.trim();
-    navigation.setPage("search-page");
-    if (!query) { setStatus("Enter something to search for."); input.focus(); return; }
-    const thisRequest = ++requestNumber;
-    activeController?.abort();
-    activeController = new AbortController();
-    results.replaceChildren();
-    if (count) count.textContent = "";
-    setStatus(`Searching YouTube for “${query}”…`);
+        const image = document.createElement("img");
+        image.className = "youtube-thumb";
+        image.loading = "lazy";
+        image.alt = "";
+        image.referrerPolicy = "no-referrer";
+        image.src = video.thumbnail;
+        image.addEventListener("error", () => {
+          const fallback = `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
+          if (image.src !== fallback) image.src = fallback;
+        }, { once: true });
 
-    let lastError;
-    for (const base of INSTANCES) {
-      if (thisRequest !== requestNumber) return;
-      try {
-        const endpoint = `${base}/api/v1/search?q=${encodeURIComponent(query)}&type=video&page=1`;
-        const response = await fetch(endpoint, { signal: activeController.signal, headers: { Accept: "application/json" } });
-        if (!response.ok) throw new Error(`Search service returned ${response.status}`);
-        const data = await response.json();
-        if (!Array.isArray(data)) throw new Error("Unexpected search response");
-        if (thisRequest !== requestNumber) return;
-        const videos = data.filter(item => item && item.videoId && (!item.type || item.type === "video")).slice(0, 20);
-        render(videos);
-        setStatus(videos.length ? `Showing YouTube results for “${query}”. Select a video to play it.` : `No videos found for “${query}”.`);
-        return;
-      } catch (error) {
-        if (error.name === "AbortError") return;
-        lastError = error;
+        const body = document.createElement("span");
+        body.className = "youtube-result-body";
+        const title = document.createElement("strong");
+        title.className = "youtube-result-title";
+        title.textContent = video.title;
+        const author = document.createElement("span");
+        author.className = "youtube-result-author";
+        author.textContent = video.author;
+        const meta = document.createElement("span");
+        meta.className = "youtube-result-meta";
+        const views = video.views ? `${new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(video.views)} views` : "";
+        meta.textContent = [video.published, views].filter(Boolean).join(" · ");
+        body.append(title, author, meta);
+
+        const play = document.createElement("span");
+        play.className = "youtube-result-play";
+        play.textContent = "▶";
+        play.setAttribute("aria-hidden", "true");
+        button.append(image, body, play);
+        results.append(button);
+      }
+      if (!items.length) {
+        const empty = document.createElement("p");
+        empty.className = "youtube-no-results";
+        empty.textContent = "No videos were found for that search. Try a different phrase.";
+        results.append(empty);
       }
     }
-    if (thisRequest !== requestNumber) return;
-    setStatus("YouTube search is temporarily unavailable. The public search service may be down or blocking requests. Try again in a moment.");
-    if (count) count.textContent = "";
-    console.warn("MuzixPro YouTube search failed:", lastError);
+
+    async function requestFromInstance(instance, query, signal) {
+      const url = new URL("/api/v1/search", instance);
+      url.search = new URLSearchParams({ q: query, type: "video" }).toString();
+      const response = await fetch(url, {
+        method: "GET",
+        mode: "cors",
+        credentials: "omit",
+        cache: "no-store",
+        headers: { "Accept": "application/json" },
+        signal
+      });
+      if (!response.ok) throw new Error(`Instance returned HTTP ${response.status}`);
+      const data = await response.json();
+      if (!Array.isArray(data)) throw new Error("Instance returned an unexpected response");
+      return data.map(normalizeVideo).filter(Boolean).slice(0, MAX_RESULTS);
+    }
+
+    async function searchYouTube() {
+      const query = input.value.trim();
+      navigation.setPage("search-page");
+      if (!query) {
+        setStatus("Enter something to search for.");
+        input.focus();
+        return;
+      }
+
+      const thisRequest = ++requestNumber;
+      activeController?.abort();
+      activeController = new AbortController();
+      results.replaceChildren();
+      if (count) count.textContent = "";
+      setBusy(true);
+      setStatus(`Searching YouTube for “${query}”…`);
+
+      const failures = [];
+      try {
+        for (const instance of INSTANCES) {
+          if (thisRequest !== requestNumber) return;
+          try {
+            const attemptController = new AbortController();
+            const cancelAttempt = () => attemptController.abort();
+            activeController.signal.addEventListener("abort", cancelAttempt, { once: true });
+            const timeout = setTimeout(() => attemptController.abort(), REQUEST_TIMEOUT_MS);
+            let videos;
+            try { videos = await requestFromInstance(instance, query, attemptController.signal); }
+            finally {
+              clearTimeout(timeout);
+              activeController.signal.removeEventListener("abort", cancelAttempt);
+            }
+            if (thisRequest !== requestNumber) return;
+            render(videos);
+            setStatus(videos.length
+              ? `Showing ${videos.length} results for “${query}”. Select a video to play it.`
+              : `No videos found for “${query}”.`);
+            return;
+          } catch (error) {
+            if (error.name === "AbortError" && thisRequest !== requestNumber) return;
+            if (error.name === "AbortError") failures.push("request timed out");
+            else failures.push(error.message || "request failed");
+          }
+        }
+        if (thisRequest !== requestNumber) return;
+        setStatus("YouTube search is unavailable right now. Public search instances may be busy or blocking browser requests. Please try again later.");
+        if (count) count.textContent = "";
+        console.warn("MuzixPro: all public search instances failed.", failures);
+      } finally {
+        if (thisRequest === requestNumber) setBusy(false);
+      }
+    }
+
+    input.addEventListener("focus", () => navigation.setPage("search-page"));
+    form.addEventListener("submit", event => { event.preventDefault(); searchYouTube(); });
+    clear.addEventListener("click", () => {
+      ++requestNumber;
+      activeController?.abort();
+      input.value = "";
+      results.replaceChildren();
+      if (count) count.textContent = "";
+      setBusy(false);
+      setStatus("Enter a search above to find YouTube videos.");
+      input.focus();
+    });
+    results.addEventListener("click", event => {
+      const result = event.target.closest("[data-video-id]");
+      if (result) window.MuzixProMedia?.playYouTube(result.dataset.videoId, result.dataset.videoTitle);
+    });
   }
 
-  input.addEventListener("focus", () => navigation.setPage("search-page"));
-  form.addEventListener("submit", event => { event.preventDefault(); searchYouTube(); });
-  input.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); form.requestSubmit(); } });
-  clear.addEventListener("click", () => { input.value = ""; activeController?.abort(); results.replaceChildren(); if (count) count.textContent = ""; setStatus("Enter a search above to find YouTube videos."); input.focus(); });
-  results.addEventListener("click", event => {
-    const result = event.target.closest("[data-video-id]");
-    if (!result) return;
-    window.MuzixProMedia?.playYouTube(result.dataset.videoId, result.dataset.videoTitle);
-  });
-}
-
-window.MuzixProSearch = Object.freeze({ init });
+  window.MuzixProSearch = Object.freeze({ init });
 })();
