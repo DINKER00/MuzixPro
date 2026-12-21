@@ -82,7 +82,8 @@
         play.className = "youtube-result-play";
         play.textContent = "▶";
         play.setAttribute("aria-hidden", "true");
-        button.append(image, body, play);
+        const add = document.createElement("span"); add.className = "youtube-add"; add.textContent = "＋"; add.title = "Add to playlist"; add.dataset.addYoutube = video.id; add.dataset.addTitle = video.title; add.dataset.addAuthor = video.author;
+        button.append(image, body, add, play);
         results.append(button);
       }
       if (!items.length) {

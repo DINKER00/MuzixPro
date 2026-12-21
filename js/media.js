@@ -66,8 +66,9 @@
       const title = document.createElement("strong"); title.textContent = item.name;
       const meta = document.createElement("small"); meta.textContent = `${item.kind === "video" ? "Video" : item.kind === "audio" ? "Audio" : "File"} · ${size(item.size)}`;
       details.append(title, meta); open.append(icon, details);
+      const add = document.createElement("button"); add.type = "button"; add.className = "media-remove"; add.dataset.addPlaylist = item.id; add.textContent = "+"; add.setAttribute("aria-label", `Add ${item.name} to playlist`);
       const del = document.createElement("button"); del.type = "button"; del.className = "media-remove"; del.dataset.removeFile = item.id; del.textContent = "×"; del.setAttribute("aria-label", `Remove ${item.name}`);
-      row.append(open, del); list.append(row);
+      row.append(open, add, del); list.append(row);
     }
   }
   async function refresh() { try { render(await getAll()); } catch (error) { render([]); message(error.message || "Local file storage is unavailable."); } }
@@ -147,6 +148,7 @@
     $("#add-media")?.addEventListener("click", () => input?.click());
     input?.addEventListener("change", async () => { if (input.files?.length) await addFiles([...input.files]); input.value = ""; });
     $("#download-list")?.addEventListener("click", event => {
+      const add = event.target.closest("[data-add-playlist]"); if (add) { event.stopPropagation(); window.MuzixProPlaylists?.chooseMedia(add.dataset.addPlaylist); return; }
       const del = event.target.closest("[data-remove-file]"); if (del) { event.stopPropagation(); deleteItem(del.dataset.removeFile); return; }
       const open = event.target.closest("[data-open-file]"); if (open) playItem(open.dataset.openFile);
     });
@@ -158,5 +160,5 @@
     refresh();
   }
   init();
-  window.MuzixProMedia = Object.freeze({ refresh, addFiles, playItem, playYouTube, closeVideo });
+  window.MuzixProMedia = Object.freeze({ refresh, addFiles, playItem, playYouTube, closeVideo, getItems: getAll, getURL: item => url(item) });
 })();

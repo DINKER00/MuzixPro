@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = selector => document.querySelector(selector);
-  const state = { current: null, playing: false, downloads: [], favorites: [], playlists: [], recentlyPlayed: [], actionSong: null };
+  const state = { current: null, playing: false, downloads: [], favorites: [], playlists: [], recentlyPlayed: [], actionSong: null, settings: { downloadQuality: "720p", theme: "system" } };
   const renderTracks = window.MuzixProUI.renderTracks;
   function save() { window.MuzixProStorage.save(state); }
   function load() {
@@ -9,8 +9,9 @@
     const realUserItems = items => (items || []).filter(item => !["1", "2", "3", "4"].includes(String(item.id)));
     state.downloads = realUserItems(stored.downloads);
     state.favorites = realUserItems(stored.favorites);
-    state.playlists = [];
+    state.playlists = Array.isArray(stored.playlists) ? stored.playlists : [];
     state.recentlyPlayed = realUserItems(stored.recentlyPlayed);
+    state.settings = stored.settings || state.settings;
   }
   function findSong(id) { return state.downloads.find(track => track.id === id) || state.favorites.find(track => track.id === id); }
   function renderLibrary() { renderTracks("#library-list", state.favorites); }
@@ -22,8 +23,21 @@
     window.MuzixProPlayer.play(track, [track]);
   }
   load();
+  const quality = $("#download-quality"), theme = $("#theme-mode");
+  function applyTheme() {
+    if (state.settings.theme === "system") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", state.settings.theme);
+  }
+  if (quality) quality.value = state.settings.downloadQuality;
+  if (theme) theme.value = state.settings.theme;
+  applyTheme();
+  $("#open-settings")?.addEventListener("click", () => window.MuzixProNavigation.setPage("settings"));
+  $("#settings-back")?.addEventListener("click", () => window.MuzixProNavigation.setPage("home"));
+  quality?.addEventListener("change", () => { state.settings.downloadQuality = quality.value; save(); });
+  theme?.addEventListener("change", () => { state.settings.theme = theme.value; applyTheme(); save(); });
   renderTracks("#recent-list", state.recentlyPlayed);
   renderLibrary();
+  window.MuzixProPlaylists.init(state);
   renderTracks("#search-results", []);
   window.MuzixProSearch.init({ tracks: () => [...state.favorites, ...state.downloads], renderTracks, navigation: window.MuzixProNavigation });
   document.addEventListener("click", event => {
@@ -39,7 +53,8 @@
   window.MuzixProModals.init({
     getSong: findSong,
     onPlay: playTrack,
-    onFavorite: track => { if (window.MuzixProLibrary.addFavorite(state, track)) { save(); renderLibrary(); } },
+    onFavorite: track => { if (window.MuzixProLibrary.addFavorite(state, track)) { save(); renderLibrary();
+  window.MuzixProPlaylists.init(state); } },
     onDownload: track => { if (window.MuzixProDownloads.add(state, track)) save(); window.MuzixProDownloads.render(state, renderTracks); }
   });
 })();

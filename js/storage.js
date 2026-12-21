@@ -5,7 +5,7 @@ const STORAGE_KEY = "muzixpro-ui-state-v2";
 const DEFAULT_PLAYLISTS = [];
 
 function load() {
-  const fallback = { downloads: [], favorites: [], playlists: [...DEFAULT_PLAYLISTS], recentlyPlayed: [] };
+  const fallback = { downloads: [], favorites: [], playlists: [...DEFAULT_PLAYLISTS], recentlyPlayed: [], settings: { downloadQuality: "720p", theme: "system" } };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return fallback;
@@ -13,8 +13,9 @@ function load() {
     return {
       downloads: Array.isArray(parsed.downloads) ? parsed.downloads : [],
       favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
-      playlists: [],
-      recentlyPlayed: Array.isArray(parsed.recentlyPlayed) ? parsed.recentlyPlayed : []
+      playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
+      recentlyPlayed: Array.isArray(parsed.recentlyPlayed) ? parsed.recentlyPlayed : [],
+      settings: { downloadQuality: ["360p", "720p", "1080p", "4k"].includes(parsed.settings?.downloadQuality) ? parsed.settings.downloadQuality : "720p", theme: ["system", "light", "dark"].includes(parsed.settings?.theme) ? parsed.settings.theme : "system" }
     };
   } catch (error) {
     console.warn("MuzixPro could not load saved data.", error);
@@ -27,8 +28,9 @@ function save(state) {
   const data = {
     downloads: Array.isArray(state.downloads) ? state.downloads : [],
     favorites: Array.isArray(state.favorites) ? state.favorites : [],
-    playlists: [],
-    recentlyPlayed: Array.isArray(state.recentlyPlayed) ? state.recentlyPlayed.slice(0, 30) : []
+    playlists: Array.isArray(state.playlists) ? state.playlists : [],
+    recentlyPlayed: Array.isArray(state.recentlyPlayed) ? state.recentlyPlayed.slice(0, 30) : [],
+    settings: { downloadQuality: state.settings?.downloadQuality || "720p", theme: state.settings?.theme || "system" }
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));

@@ -56,3 +56,7 @@ Background playback and media codec support remain subject to the browser and op
 
 
 The first-launch privacy explanation uses the browser native JavaScript `alert()` dialog rather than a webpage-styled imitation. The navigation bar uses a layered translucent CSS glass effect; the native Apple Liquid Glass framework is not exposed to ordinary web apps.
+
+
+## Playlists
+MuzixPro supports persistent audio and video playlists. Create playlists from the Library page. Use the plus control beside downloaded files or YouTube search results to add compatible media. Playlist entries can be removed and reordered; playlists can be renamed, deleted, played, or shuffled. Audio playlists accept YouTube items and downloaded audio/video files (downloaded video files are played audio-only). Video playlists accept downloaded video files and use the native video player.
