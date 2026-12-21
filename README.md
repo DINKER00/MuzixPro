@@ -14,10 +14,11 @@ Audio playback uses the browser's HTML5 audio engine. Video playback uses the br
 
 ## Current scope
 
-- Search queries YouTube through a short failover list of public Invidious instances and displays video results inside MuzixPro. This avoids a Google API key, but it depends on independent public services that can be rate-limited, offline, or block browser (CORS) requests. Selecting a result opens it in MuzixPro’s existing video-player modal using YouTube’s official embedded playback frame.
+- Search queries YouTube through a short failover list of public Invidious instances and displays video results inside MuzixPro. This avoids a Google API key, but it depends on independent public services that can be rate-limited, offline, or block browser (CORS) requests. Selecting a result opens the dedicated MuzixPro now-playing screen and uses YouTube's official embedded playback surface with MuzixPro controls beneath it. The YouTube IFrame API is required for custom playback controls; if the API cannot load, the player falls back to YouTube's own controls and reports that state.
 - Previously stored sample tracks are filtered out; there is no built-in demo music, album, or playlist catalog.
 - Locally added files are stored in IndexedDB and appear in Downloads. Other file types are offered as file downloads; playback depends on browser codec support.
 - Casting is not implemented.
+- The dedicated video screen provides play/pause, 10-second seeking, a timeline slider, favorite state, and playback-speed selection. YouTube only accepts playback rates it reports as available for a particular video. YouTube selects stream quality automatically; the IFrame API does not provide a reliable user-controlled quality selector. Local video quality is fixed by the imported file.
 
 ## Project structure
 
@@ -25,7 +26,7 @@ Audio playback uses the browser's HTML5 audio engine. Video playback uses the br
 - `css/style.css` — responsive styling
 - `js/app.js` — application integration without demo catalog content
 - `js/player.js` — HTML5 audio engine, playback controls, and Media Session integration
-- `js/media.js` — IndexedDB-backed user audio/video library and video player
+- `js/media.js` — IndexedDB-backed user audio/video library, YouTube IFrame API integration, and dedicated video-player controls
 - `js/storage.js` — local persistence
 - `js/library.js` — saved Favorites rendering
 - `js/downloads.js` — saved download-list management

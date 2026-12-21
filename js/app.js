@@ -50,11 +50,24 @@
     if ((event.key === "Enter" || event.key === " ") && event.target.matches(".track")) { event.preventDefault(); event.target.click(); }
     if (event.key === "Escape") window.MuzixProModals.close();
   });
+  document.addEventListener("muzixpro:youtube-player-open", event => {
+    const id = `youtube:${event.detail?.id || ""}`;
+    const active = state.favorites.some(track => track.id === id);
+    document.dispatchEvent(new CustomEvent("muzixpro:youtube-favorite-state", { detail: { active } }));
+  });
+  document.addEventListener("muzixpro:favorite-youtube", event => {
+    const item = event.detail || {};
+    const id = `youtube:${item.id}`;
+    if (item.active) {
+      if (!state.favorites.some(track => track.id === id)) state.favorites.push({ id, title: item.title || "YouTube video", artist: item.artist || "YouTube", kind: "youtube", videoId: item.id });
+    } else state.favorites = state.favorites.filter(track => track.id !== id);
+    save(); renderLibrary(); window.MuzixProPlaylists.render();
+  });
   window.MuzixProModals.init({
     getSong: findSong,
     onPlay: playTrack,
     onFavorite: track => { if (window.MuzixProLibrary.addFavorite(state, track)) { save(); renderLibrary();
-  window.MuzixProPlaylists.init(state); } },
+  window.MuzixProPlaylists.render(); } },
     onDownload: track => { if (window.MuzixProDownloads.add(state, track)) save(); window.MuzixProDownloads.render(state, renderTracks); }
   });
 })();
