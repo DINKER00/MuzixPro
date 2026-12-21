@@ -182,54 +182,21 @@ button:focus-visible,input:focus-visible,a:focus-visible,[role="button"]:focus-v
   .nav { background: rgba(30, 34, 43, .9); }
   .sheet { background: rgba(43, 48, 59, .98); }
 }
-/* First-launch notice: platform-inspired alert styling (web apps cannot open OS-owned alerts). */
-.first-run-backdrop {
-  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
-  padding: 24px; background: rgba(0, 0, 0, .38);
-  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
-}
-.first-run-backdrop[hidden] { display: none; }
-.first-run-card {
-  width: min(100%, 330px); padding: 22px 20px 8px; border: 0;
-  border-radius: 14px; background: #f2f2f7; color: #17171a;
-  box-shadow: 0 16px 48px rgba(0,0,0,.24); text-align: center;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-}
-.first-run-icon { display: none; }
-.first-run-card h2 { margin: 0 0 8px; font-size: 17px; line-height: 1.3; font-weight: 650; }
-.first-run-card p { margin: 0 0 16px; color: #55555b; font-size: 13px; line-height: 1.4; }
-.first-run-card button {
-  width: calc(100% + 40px); min-height: 48px; margin: 0 -20px;
-  border: 0; border-top: 1px solid rgba(60,60,67,.22); border-radius: 0 0 14px 14px;
-  color: #007aff; background: transparent; font: 600 17px -apple-system, BlinkMacSystemFont, sans-serif;
-}
-.first-run-card button:active { background: rgba(0,122,255,.08); }
-/* Android uses a Material-style, left-aligned alert with a pill-shaped action. */
-.first-run-backdrop.platform-android .first-run-card {
-  width: min(100%, 360px); padding: 24px; border-radius: 28px;
-  background: #f3f0f8; color: #1c1b1f; text-align: left;
-  font-family: Roboto, "Arial", sans-serif;
-}
-.first-run-backdrop.platform-android .first-run-card h2 { font-size: 22px; font-weight: 500; }
-.first-run-backdrop.platform-android .first-run-card p { color: #49454f; font-size: 14px; line-height: 1.5; }
-.first-run-backdrop.platform-android .first-run-card button {
-  display: block; width: auto; min-height: 40px; margin: 0 0 0 auto; padding: 0 18px;
-  border: 0; border-radius: 999px; color: #6750a4; background: transparent;
-  font: 600 14px Roboto, Arial, sans-serif;
-}
-.first-run-backdrop.platform-android .first-run-card button:active { background: rgba(103,80,164,.10); }
-@media (prefers-color-scheme: dark) {
-  .first-run-card { background: #29292e; color: #f5f5f7; }
-  .first-run-card p { color: #c5c5cc; }
-  .first-run-card button { color: #0a84ff; border-top-color: rgba(235,235,245,.18); }
-  .first-run-backdrop.platform-android .first-run-card { background: #302d38; color: #e6e0e9; }
-  .first-run-backdrop.platform-android .first-run-card p { color: #cac4d0; }
-  .first-run-backdrop.platform-android .first-run-card button { color: #d0bcff; border: 0; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .first-run-card { animation: first-run-appear .18s ease-out; }
-  @keyframes first-run-appear { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
-}
 @media (display-mode: standalone) {
   body { padding-top: env(safe-area-inset-top); }
 }
+
+/* Translucent, layered glass navigation (web implementation of a Liquid Glass-inspired surface). */
+.player[hidden]{display:none!important}
+.nav{
+  background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.055) 48%,rgba(255,255,255,.12));
+  border:1px solid rgba(255,255,255,.22); border-bottom:0;
+  box-shadow:0 -8px 36px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.24);
+  -webkit-backdrop-filter:blur(34px) saturate(190%);backdrop-filter:blur(34px) saturate(190%);
+}
+.nav::before{content:"";position:absolute;inset:0 12px auto;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);pointer-events:none}
+.nav-inner{position:relative}
+.nav button{border-radius:15px;transition:background .18s ease,color .18s ease}
+.nav button.active{background:rgba(255,255,255,.14);text-shadow:0 1px 10px rgba(255,255,255,.18)}
+@media(prefers-color-scheme:light){.nav{background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(240,244,250,.52) 52%,rgba(255,255,255,.7));border-color:rgba(255,255,255,.72);box-shadow:0 -8px 30px rgba(35,45,65,.12),inset 0 1px 0 rgba(255,255,255,.9)}}
+@media(prefers-reduced-transparency:reduce){.nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel)}}

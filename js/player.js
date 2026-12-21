@@ -29,12 +29,14 @@ function updateMediaSession() {
 }
 
 function render() {
+  const player = $(".player");
+  if (player) player.hidden = !currentTrack;
   if (!currentTrack) return;
   const cover = $("#player-cover");
   const title = $("#player-title");
   const artist = $("#player-artist");
   const button = document.querySelector(".player .play");
-  if (cover && currentTrack.art) cover.src = currentTrack.art;
+  if (cover) { if (currentTrack.art) { cover.src = currentTrack.art; cover.hidden = false; } else cover.hidden = true; }
   if (title) title.textContent = currentTrack.title || "Unknown track";
   if (artist) artist.textContent = currentTrack.artist || "Unknown artist";
   if (button) {
@@ -91,12 +93,8 @@ document.addEventListener("muzixpro:play", event => {
   play(detail.track, detail.queue);
 });
 
-const buttons = document.querySelectorAll(".player .play");
-buttons[0]?.addEventListener("click", () => {
-  if (!currentTrack) { document.dispatchEvent(new CustomEvent("muzixpro:request-first-track")); return; }
-  toggle();
-});
-buttons[1]?.addEventListener("click", next);
+const playButton = document.querySelector(".player .play");
+playButton?.addEventListener("click", () => { if (currentTrack) toggle(); });
 
 if ("mediaSession" in navigator) {
   const actions = {
