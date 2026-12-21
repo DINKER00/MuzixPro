@@ -7,6 +7,11 @@
 <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MuzixPro">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="assets/icons/muzixpro.svg">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <title>MuzixPro — Music Library</title>
 <link rel="preload" as="image" href="assets/images/mojave-desert.webp">
 <link rel="preload" as="image" href="assets/images/dusty-attic.webp">
@@ -47,6 +52,14 @@
 <nav class="nav" aria-label="Main navigation"><div class="nav-inner">
 <button type="button" class="active" data-page="home" aria-current="page"><span>⌂</span>Home</button><button type="button" data-page="search-page"><span>⌕</span>Search</button><button type="button" data-page="library"><span>▤</span>Library</button><button type="button" data-page="downloads"><span>⇩</span>Downloads</button>
 </div></nav>
+<div id="first-run-notice" class="first-run-backdrop" hidden>
+  <section class="first-run-card" role="dialog" aria-modal="true" aria-labelledby="first-run-title" aria-describedby="first-run-copy">
+    <div class="first-run-icon" aria-hidden="true">M</div>
+    <h2 id="first-run-title">MuzixPro keeps stuff on this device.</h2>
+    <p id="first-run-copy">Your music and videos are stored locally in this browser on this device. They aren't automatically uploaded or synced to other devices. Browser data can be cleared by your device or browser settings.</p>
+    <button type="button" id="first-run-confirm">Got it</button>
+  </section>
+</div>
 <div id="action-sheet" class="sheet-backdrop" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="sheet-grabber"></div><h3 id="sheet-title">Song options</h3>
@@ -73,6 +86,12 @@
     <div class="video-actions"><button type="button" id="video-fullscreen">⛶ Fullscreen</button><button type="button" id="video-pip">▣ Picture in Picture</button></div>
   </section>
 </div>
+<script>
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
+}
+</script>
+<script src="js/first-run.js" defer></script>
 <script src="js/navigation.js" defer></script>
 <script src="js/ui.js" defer></script>
 <script src="js/player.js" defer></script>

@@ -1,0 +1,19 @@
+{
+  "name": "MuzixPro",
+  "short_name": "MuzixPro",
+  "description": "Your personal music and video library.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#20232b",
+  "theme_color": "#292d37",
+  "icons": [
+    {
+      "src": "assets/icons/muzixpro.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

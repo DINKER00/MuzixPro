@@ -22,7 +22,6 @@ renderTracks("#search-results",[]);
 // Header controls provide clear feedback instead of acting as dead buttons.
 const headerButtons=document.querySelectorAll(".top-actions .circle");
 headerButtons[0]?.addEventListener("click",()=>window.alert("Casting is not available in this web version."));
-headerButtons[1]?.addEventListener("click",()=>window.alert("Your library and playlists are stored on this device."));
 // Search is owned by the dedicated search module. Include the sample catalog and
 // saved tracks, while deduplicating by ID.
 window.MuzixProSearch.init({

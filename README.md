@@ -55,3 +55,18 @@ Use audio files you own or are authorized to host. The browser must be able to a
 ## Background playback notes
 
 MuzixPro uses the browser Media Session API for lock-screen metadata and media controls where available. Audio may continue while the app is backgrounded or the phone is locked, but this is controlled by the operating system, browser, power-saving settings, and user permissions. A GitHub Pages website cannot guarantee Spotify-style background playback on every iPhone/browser configuration. Video playback in the background is especially platform-dependent; Picture in Picture is provided when the browser supports it. For the most consistent iPhone behavior, add the site to the Home Screen and test playback on the target iOS version.
+
+
+## Mobile web app / PWA
+
+MuzixPro is configured for mobile browsers and installation as a Progressive Web App:
+- Responsive viewport and iOS safe-area spacing.
+- Web app manifest, app name, theme colors, and install icon.
+- Service worker caches the app shell for repeat/offline launches (media files remain in IndexedDB).
+- The first-launch notice explains local device storage and is dismissed once per browser storage profile.
+
+For iPhone, open the HTTPS site in Safari, tap Share, then **Add to Home Screen**. For Android, open the HTTPS site in Chrome and use **Install app** / **Add to Home screen** from the browser menu.
+
+The app icon files are in `assets/icons/`. Replace `muzixpro.svg` and `apple-touch-icon.png` with your own artwork to use a custom icon. Keep the filenames or update the corresponding references in `index.html` and `manifest.webmanifest`.
+
+Background playback and media codec support remain subject to the browser and operating system. A PWA does not grant the same background-audio guarantees as a native app.
