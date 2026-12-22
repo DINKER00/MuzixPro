@@ -2,9 +2,9 @@
 "use strict";
 
 // HTML5 audio engine. Playback in the background is controlled by the browser/OS.
-const audio = new Audio();
+const audio = document.getElementById("muzixpro-audio") || new Audio();
 audio.preload = "metadata";
-audio.id = "muzixpro-audio";
+audio.setAttribute("playsinline", "");
 let currentTrack = null;
 let queue = [];
 let queueIndex = -1;
@@ -22,9 +22,10 @@ function updateMediaSession() {
       title: currentTrack.title || "Unknown track",
       artist: currentTrack.artist || "Unknown artist",
       album: currentTrack.album || "MuzixPro",
-      artwork: currentTrack.art ? [{ src: currentTrack.art, sizes: "512x512" }] : []
+      artwork: [{ src: currentTrack.art || window.MuzixProUI?.artwork(currentTrack), sizes: "512x512" }]
     });
     navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing";
+    if (audio.duration && Number.isFinite(audio.duration) && navigator.mediaSession.setPositionState) navigator.mediaSession.setPositionState({ duration: audio.duration, playbackRate: audio.playbackRate || 1, position: Math.min(audio.currentTime || 0, audio.duration) });
   } catch (_) {}
 }
 
@@ -36,7 +37,7 @@ function render() {
   const title = $("#player-title");
   const artist = $("#player-artist");
   const button = document.querySelector(".player .play");
-  if (cover) { if (currentTrack.art) { cover.src = currentTrack.art; cover.hidden = false; } else cover.hidden = true; }
+  if (cover) { cover.src = currentTrack.art || window.MuzixProUI?.artwork(currentTrack) || ""; cover.hidden = !cover.src; }
   if (title) title.textContent = currentTrack.title || "Unknown track";
   if (artist) artist.textContent = currentTrack.artist || "Unknown artist";
   if (button) {
@@ -44,6 +45,9 @@ function render() {
     button.setAttribute("aria-label", audio.paused ? "Play" : "Pause");
   }
   updateMediaSession();
+  const favorite = $("#audio-player-favorite");
+  const isFavorite = !!window.MuzixProAppState?.favorites?.some(item => item.id === currentTrack.id);
+  if (favorite) { favorite.textContent = isFavorite ? "♥" : "♡"; favorite.classList.toggle("is-favorite", isFavorite); favorite.setAttribute("aria-pressed", String(isFavorite)); favorite.setAttribute("aria-label", isFavorite ? "Remove from favorites" : "Add to favorites"); }
 }
 
 async function play(track, tracks) {
@@ -54,6 +58,7 @@ async function play(track, tracks) {
   if (queueIndex < 0) { queue.push(track); queueIndex = queue.length - 1; }
   currentTrack = track;
   render();
+  restoreMediaSession();
   const source = track.audioUrl || track.src;
   if (!source) {
     audio.pause(); audio.removeAttribute("src"); audio.load(); render();
@@ -84,7 +89,10 @@ function next() {
   return play(queue[queueIndex], queue);
 }
 
-audio.addEventListener("play", () => { render(); document.dispatchEvent(new Event("muzixpro:audio-started")); });
+audio.addEventListener("play", () => { render(); updateMediaSession(); document.dispatchEvent(new Event("muzixpro:audio-started")); });
+audio.addEventListener("timeupdate", updateMediaSession);
+audio.addEventListener("loadedmetadata", updateMediaSession);
+audio.addEventListener("ratechange", updateMediaSession);
 audio.addEventListener("pause", render);
 audio.addEventListener("ended", () => { if (queue.length > 1) next(); else render(); });
 audio.addEventListener("error", () => { if (currentTrack) setStatus("Audio file could not be loaded"); });
@@ -93,6 +101,11 @@ document.addEventListener("muzixpro:play", event => {
   play(detail.track, detail.queue);
 });
 
+document.addEventListener("muzixpro:favorite-state-changed", event => { if (currentTrack && event.detail?.id === currentTrack.id) render(); });
+$("#audio-player-favorite")?.addEventListener("click", event => {
+  event.stopPropagation();
+  if (currentTrack) document.dispatchEvent(new CustomEvent("muzixpro:toggle-track-favorite", { detail: { track: { id:currentTrack.id, title:currentTrack.title, artist:currentTrack.artist, kind:currentTrack.kind || "audio", art:currentTrack.art || "" } } }));
+});
 const playButton = document.querySelector(".player .play");
 playButton?.addEventListener("click", () => { if (currentTrack) toggle(); });
 
@@ -101,7 +114,8 @@ if ("mediaSession" in navigator) {
     play: () => currentTrack && play(currentTrack),
     pause: () => { if (!audio.paused) { audio.pause(); render(); } },
     nexttrack: next,
-    previoustrack: () => { if (queue.length) { queueIndex = (queueIndex - 1 + queue.length) % queue.length; play(queue[queueIndex], queue); } }
+    previoustrack: () => { if (queue.length) { queueIndex = (queueIndex - 1 + queue.length) % queue.length; play(queue[queueIndex], queue); } },
+    seekto: details => { if (Number.isFinite(details.seekTime)) audio.currentTime = Math.max(0, Math.min(audio.duration || details.seekTime, details.seekTime)); }
   };
   Object.entries(actions).forEach(([action, handler]) => {
     try { navigator.mediaSession.setActionHandler(action, handler); } catch (_) {}
@@ -115,7 +129,8 @@ function restoreMediaSession() {
     play: () => currentTrack && play(currentTrack),
     pause: () => { if (!audio.paused) { audio.pause(); render(); } },
     nexttrack: next,
-    previoustrack: () => { if (queue.length) { queueIndex = (queueIndex - 1 + queue.length) % queue.length; play(queue[queueIndex], queue); } }
+    previoustrack: () => { if (queue.length) { queueIndex = (queueIndex - 1 + queue.length) % queue.length; play(queue[queueIndex], queue); } },
+    seekto: details => { if (Number.isFinite(details.seekTime)) audio.currentTime = Math.max(0, Math.min(audio.duration || details.seekTime, details.seekTime)); }
   };
   Object.entries(handlers).forEach(([action, handler]) => { try { navigator.mediaSession.setActionHandler(action, handler); } catch (_) {} });
 }

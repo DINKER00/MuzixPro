@@ -2,7 +2,7 @@
   "use strict";
   const $ = selector => document.querySelector(selector);
   const state = { current: null, playing: false, downloads: [], favorites: [], playlists: [], recentlyPlayed: [], actionSong: null, settings: { downloadQuality: "720p", theme: "system" } };
-  const renderTracks = window.MuzixProUI.renderTracks;
+  const renderTracks = (selector, tracks) => window.MuzixProUI.renderTracks(selector, tracks.map(track => ({ ...track, isFavorite: state.favorites.some(item => item.id === track.id) })));
   function save() { window.MuzixProStorage.save(state); }
   function load() {
     const stored = window.MuzixProStorage.load();
@@ -10,11 +10,11 @@
     state.downloads = realUserItems(stored.downloads);
     state.favorites = realUserItems(stored.favorites);
     state.playlists = Array.isArray(stored.playlists) ? stored.playlists : [];
-    state.recentlyPlayed = realUserItems(stored.recentlyPlayed);
+    state.recentlyPlayed = realUserItems(stored.recentlyPlayed).slice(0, 15);
     state.settings = stored.settings || state.settings;
   }
   function findSong(id) { return state.downloads.find(track => track.id === id) || state.favorites.find(track => track.id === id); }
-  function renderLibrary() { renderTracks("#library-list", state.favorites); const count = $("#favorites-count"); if (count) count.textContent = `${state.favorites.length} ${state.favorites.length === 1 ? "song" : "songs"}`; }
+  function renderLibrary() { renderTracks("#library-list", state.favorites.map(track => ({ ...track, isFavorite: true }))); const count = $("#favorites-count"); if (count) count.textContent = `${state.favorites.length} ${state.favorites.length === 1 ? "song" : "songs"}`; }
   async function playTrack(id) {
     let track = findSong(id);
     if (!track) {
@@ -28,11 +28,12 @@
     if (track.kind === "audio" && !track.audioUrl && !track.src) { await window.MuzixProMedia.playItem(track.id); return; }
     if (track.kind === "video" && !track.src) { await window.MuzixProMedia.playItem(track.id); return; }
     state.current = track; state.playing = false;
-    state.recentlyPlayed = [track, ...state.recentlyPlayed.filter(item => item.id !== track.id)].slice(0, 30);
+    state.recentlyPlayed = [track, ...state.recentlyPlayed.filter(item => item.id !== track.id)].slice(0, 15);
     save(); renderTracks("#recent-list", state.recentlyPlayed);
     window.MuzixProPlayer.play(track, [track]);
   }
   load();
+  window.MuzixProAppState = state;
   const quality = $("#download-quality"), theme = $("#theme-mode");
   function applyTheme() {
     if (state.settings.theme === "system") document.documentElement.removeAttribute("data-theme");
@@ -62,8 +63,22 @@
   renderTracks("#search-results", []);
   window.MuzixProSearch.init({ tracks: () => [...state.favorites, ...state.downloads], renderTracks, navigation: window.MuzixProNavigation });
   document.addEventListener("click", event => {
+    const favorite = event.target.closest("[data-favorite-track]");
+    if (favorite) {
+      event.stopPropagation();
+      const row = favorite.closest(".track"), id = favorite.dataset.favoriteTrack;
+      const existing = state.favorites.some(item => item.id === id);
+      if (existing) state.favorites = state.favorites.filter(item => item.id !== id);
+      else {
+        const source = state.downloads.find(item => item.id === id) || state.recentlyPlayed.find(item => item.id === id) || row;
+        const track = source?.dataset ? { id, title:source.dataset.title || "Media", artist:source.dataset.artist || "", kind:source.dataset.kind || "audio", videoId:source.dataset.videoId || undefined } : { ...source };
+        if (track.kind === "youtube" && !track.videoId) track.videoId = String(id).replace(/^youtube:/, "");
+        state.favorites.push(track);
+      }
+      save(); renderLibrary(); renderTracks("#recent-list", state.recentlyPlayed); window.MuzixProMedia.refresh(); window.MuzixProPlaylists.render(); return;
+    }
     const more = event.target.closest("[data-more]");
-    if (more) { event.stopPropagation(); window.MuzixProModals.openOptions(more.dataset.more); return; }
+    if (more) { event.stopPropagation(); const row = more.closest(".track"); window.MuzixProModals.openOptions(more.dataset.more, row?.closest("#library-list") ? "favorites" : "library"); return; }
     const row = event.target.closest(".track");
     if (row) playTrack(row.dataset.id);
   });
@@ -78,6 +93,28 @@
     state.favorites.push({ id:file.id, title:file.name.replace(/\.[^.]+$/, ""), artist:"On this device", kind:file.kind, art:file.art || "" });
     save(); renderLibrary();
   });
+  document.addEventListener("muzixpro:toggle-track-favorite", event => {
+    const track = event.detail?.track; if (!track?.id) return;
+    if (state.favorites.some(item => item.id === track.id)) state.favorites = state.favorites.filter(item => item.id !== track.id);
+    else state.favorites.push(track);
+    save(); renderLibrary(); window.MuzixProMedia.refresh(); window.MuzixProPlaylists.render();
+    document.dispatchEvent(new CustomEvent("muzixpro:favorite-state-changed", { detail: { id:track.id, active:state.favorites.some(item => item.id === track.id) } }));
+  });
+  document.addEventListener("muzixpro:local-media-played", event => {
+    const track = event.detail; if (!track?.id) return;
+    state.recentlyPlayed = [track, ...state.recentlyPlayed.filter(item => item.id !== track.id)].slice(0, 15);
+    save(); renderTracks("#recent-list", state.recentlyPlayed);
+  });
+  document.addEventListener("muzixpro:toggle-file-favorite", async event => {
+    const id = event.detail?.id;
+    const existing = state.favorites.some(item => item.id === id);
+    if (existing) state.favorites = state.favorites.filter(item => item.id !== id);
+    else {
+      const file = (await window.MuzixProMedia.getItems()).find(item => item.id === id);
+      if (file) state.favorites.push({ id:file.id, title:file.name.replace(/\.[^.]+$/, ""), artist:"On this device", kind:file.kind, art:file.art || "" });
+    }
+    save(); renderLibrary(); window.MuzixProMedia.refresh();
+  });
   document.addEventListener("muzixpro:file-deleted", event => {
     const id = event.detail?.id;
     state.downloads = state.downloads.filter(x => x.id !== id);
@@ -87,7 +124,11 @@
     save(); renderLibrary(); renderTracks("#recent-list", state.recentlyPlayed); window.MuzixProPlaylists.render();
   });
   document.addEventListener("muzixpro:youtube-player-open", event => {
-    const id = `youtube:${event.detail?.id || ""}`;
+    const videoId = event.detail?.id || "";
+    const recent = { id:`youtube:${videoId}`, title:event.detail?.title || "YouTube video", artist:event.detail?.artist || "YouTube", kind:"youtube", videoId, url:`https://www.youtube.com/watch?v=${videoId}` };
+    state.recentlyPlayed = [recent, ...state.recentlyPlayed.filter(item => item.id !== recent.id)].slice(0, 15);
+    save(); renderTracks("#recent-list", state.recentlyPlayed);
+    const id = `youtube:${videoId}`;
     const active = state.favorites.some(track => track.id === id);
     document.dispatchEvent(new CustomEvent("muzixpro:youtube-favorite-state", { detail: { active } }));
   });
@@ -99,6 +140,7 @@
     } else state.favorites = state.favorites.filter(track => track.id !== id);
     save(); renderLibrary(); window.MuzixProPlaylists.render();
   });
+  document.addEventListener("muzixpro:backup-restored", () => location.reload());
   window.MuzixProModals.init({
     getSong: findSong,
     onPlay: playTrack,
@@ -107,11 +149,7 @@
     onDownload: track => { if (window.MuzixProDownloads.add(state, track)) save(); window.MuzixProDownloads.render(state, renderTracks); },
     onRemove: async track => {
       state.favorites = state.favorites.filter(x => x.id !== track.id);
-      state.downloads = state.downloads.filter(x => x.id !== track.id);
-      state.recentlyPlayed = state.recentlyPlayed.filter(x => x.id !== track.id);
-      state.playlists.forEach(p => { p.items = p.items.filter(x => x.id !== track.id && x.key !== `youtube:${track.videoId || ""}`); });
-      if (String(track.id).startsWith("file-")) await window.MuzixProMedia.deleteItem(track.id);
-      save(); renderLibrary(); renderTracks("#recent-list", state.recentlyPlayed); window.MuzixProPlaylists.render(); window.MuzixProMedia.refresh();
+      save(); renderLibrary(); window.MuzixProPlaylists.render(); window.MuzixProMedia.refresh();
     }
   });
 })();

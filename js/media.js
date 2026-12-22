@@ -27,6 +27,7 @@
   const getAll = () => transact("readonly", store => store.getAll());
   const put = item => transact("readwrite", store => store.put(item));
   const remove = id => transact("readwrite", store => store.delete(id));
+  const clearAll = () => transact("readwrite", store => store.clear());
   const id = () => "file-" + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + Math.random().toString(16).slice(2));
   function kind(file) {
     if (file.type.startsWith("audio/")) return "audio";
@@ -69,8 +70,9 @@
       const meta = document.createElement("small"); meta.textContent = `${item.kind === "video" ? "Video" : item.kind === "audio" ? "Audio" : "File"} · ${size(item.size)}`;
       details.append(title, meta); open.append(icon, details);
       const add = document.createElement("button"); add.type = "button"; add.className = "media-remove"; add.dataset.addPlaylist = item.id; add.textContent = "+"; add.setAttribute("aria-label", `Add ${item.name} to playlist`);
-      const fav = document.createElement("button"); fav.type = "button"; fav.className = "media-remove media-favorite"; fav.dataset.favoriteFile = item.id; fav.textContent = "♡"; fav.setAttribute("aria-label", `Add ${item.name} to favorites`);
-      const del = document.createElement("button"); del.type = "button"; del.className = "media-remove"; del.dataset.removeFile = item.id; del.textContent = "×"; del.setAttribute("aria-label", `Remove ${item.name}`);
+      const favoriteActive = (window.MuzixProAppState?.favorites || []).some(track => track.id === item.id);
+      const fav = document.createElement("button"); fav.type = "button"; fav.className = "media-remove media-favorite" + (favoriteActive ? " is-favorite" : ""); fav.dataset.favoriteFile = item.id; fav.textContent = favoriteActive ? "♥" : "♡"; fav.setAttribute("aria-label", favoriteActive ? `Remove ${item.name} from favorites` : `Add ${item.name} to favorites`); fav.setAttribute("aria-pressed", String(favoriteActive));
+      const del = document.createElement("button"); del.type = "button"; del.className = "media-remove"; del.dataset.removeFile = item.id; del.textContent = "Delete"; del.setAttribute("aria-label", `Delete ${item.name} from Muzix Pro`);
       row.append(open, add, fav, del); list.append(row);
     }
   }
@@ -95,13 +97,16 @@
       if (!item) return;
       const source = url(item);
       if (item.kind === "file") { await downloadItem(item); return; }
+      document.dispatchEvent(new CustomEvent("muzixpro:local-media-played", { detail: { id:item.id, title:item.name.replace(/\.[^.]+$/, ""), artist:"On this device", kind:item.kind, art:item.art || "" } }));
       if (item.kind === "audio") {
         const track = { id: item.id, title: item.name.replace(/\.[^.]+$/, ""), artist: "On this device", audioUrl: source };
         window.MuzixProPlayer.play(track, [track]); return;
       }
       const video = $("#media-video");
       window.MuzixProPlayer.getAudioElement().pause();
-      activeMediaKind = "local"; activeYouTubeId = null;
+      activeMediaKind = "local"; activeYouTubeId = null; activeLocalId = item.id;
+      $("#player-pip").hidden = false;
+      setFavoriteButton(!!window.MuzixProAppState?.favorites?.some(track => track.id === item.id));
       $("#video-player-title").textContent = item.name.replace(/\.[^.]+$/, ""); $("#video-player-artist").textContent = "On this device";
       $("#youtube-video").hidden = true; $("#youtube-video").replaceChildren();
       if (ytPlayer?.destroy) { try { ytPlayer.destroy(); } catch (_) {} }
@@ -125,6 +130,8 @@
           navigator.mediaSession.playbackState = video.paused ? "paused" : "playing";
           navigator.mediaSession.setActionHandler("play", () => video.play());
           navigator.mediaSession.setActionHandler("pause", () => video.pause());
+          navigator.mediaSession.setActionHandler("seekbackward", details => { video.currentTime = Math.max(0, video.currentTime - (details.seekOffset || 10)); });
+          navigator.mediaSession.setActionHandler("seekforward", details => { video.currentTime = Math.min(video.duration || Infinity, video.currentTime + (details.seekOffset || 10)); });
           navigator.mediaSession.setActionHandler("nexttrack", null); navigator.mediaSession.setActionHandler("previoustrack", null);
         } catch (_) {}
       }
@@ -136,7 +143,7 @@
       await remove(fileId); const cached = objectURLs.get(fileId); if (cached) URL.revokeObjectURL(cached); objectURLs.delete(fileId); await refresh(); }
     catch (error) { message(`Could not remove this file. ${error.message || ""}`); }
   }
-  let ytPlayer = null, activeYouTubeId = null, activeMediaKind = "local";
+  let ytPlayer = null, activeYouTubeId = null, activeLocalId = null, activeMediaKind = "local";
   let ytApiPromise = null, isSeeking = false;
   const PLAYER_API_TIMEOUT_MS = 15000;
   function setPlayerStatus(text) {
@@ -223,13 +230,16 @@
     const names = { [-1]: "Preparing video…", 0: "Video ended", 1: "Playing", 2: "Paused", 3: "Buffering…", 5: "Video cued" };
     setPlayerStatus(names[state] || "YouTube player");
     syncPlayerUI(event.target.getCurrentTime(), event.target.getDuration(), state === 1);
+    if ("mediaSession" in navigator) { try { navigator.mediaSession.playbackState = state === 1 ? "playing" : state === 2 || state === 0 ? "paused" : "none"; } catch (_) {} }
   }
   async function playYouTube(videoId, title, artist = "YouTube") {
     if (!/^[A-Za-z0-9_-]{11}$/.test(String(videoId || ""))) return;
     const video = $("#media-video"), frame = $("#youtube-video");
     if (!video || !frame) return;
     activeYouTubeId = videoId;
+    activeLocalId = null;
     activeMediaKind = "youtube";
+    $("#player-pip").hidden = true;
     window.MuzixProPlayer.getAudioElement().pause();
     video.pause(); video.removeAttribute("src"); video.load(); video.hidden = true;
     frame.hidden = false;
@@ -249,7 +259,16 @@
     setPlayerStatus("Connecting to YouTube…");
     syncPlayerUI(0, 0, false);
     $("#video-player-modal").hidden = false;
-    document.dispatchEvent(new CustomEvent("muzixpro:youtube-player-open", { detail: { id: videoId } }));
+    if ("mediaSession" in navigator && "MediaMetadata" in window) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({ title:title || "YouTube video", artist:artist || "YouTube", album:"MuzixPro" });
+        navigator.mediaSession.setActionHandler("play", () => ytPlayer?.playVideo());
+        navigator.mediaSession.setActionHandler("pause", () => ytPlayer?.pauseVideo());
+        navigator.mediaSession.setActionHandler("seekbackward", details => ytPlayer?.seekTo(Math.max(0, ytPlayer.getCurrentTime() - (details.seekOffset || 10)), true));
+        navigator.mediaSession.setActionHandler("seekforward", details => ytPlayer?.seekTo(ytPlayer.getCurrentTime() + (details.seekOffset || 10), true));
+      } catch (_) {}
+    }
+    document.dispatchEvent(new CustomEvent("muzixpro:youtube-player-open", { detail: { id: videoId, title:title || "YouTube video", artist:artist || "YouTube" } }));
     startPlayerTicker();
     try {
       await loadYouTubeApi();
@@ -306,6 +325,7 @@
     const youtube = $("#youtube-video");
     if (youtube) { youtube.replaceChildren(); youtube.hidden = true; }
     activeYouTubeId = null;
+    activeLocalId = null;
     activeMediaKind = "local";
     isSeeking = false;
     $("#video-player-modal").hidden = true;
@@ -333,7 +353,7 @@
     $("#download-list")?.addEventListener("click", event => {
       const add = event.target.closest("[data-add-playlist]"); if (add) { event.stopPropagation(); window.MuzixProPlaylists?.chooseMedia(add.dataset.addPlaylist); return; }
       const del = event.target.closest("[data-remove-file]"); if (del) { event.stopPropagation(); deleteItem(del.dataset.removeFile); return; }
-      const fav = event.target.closest("[data-favorite-file]"); if (fav) { event.stopPropagation(); document.dispatchEvent(new CustomEvent("muzixpro:favorite-file", { detail: { id:fav.dataset.favoriteFile } })); return; }
+      const fav = event.target.closest("[data-favorite-file]"); if (fav) { event.stopPropagation(); document.dispatchEvent(new CustomEvent("muzixpro:toggle-file-favorite", { detail: { id:fav.dataset.favoriteFile } })); return; }
       const open = event.target.closest("[data-open-file]"); if (open) playItem(open.dataset.openFile);
     });
     $("#close-video")?.addEventListener("click", closeVideo);
@@ -420,13 +440,31 @@
       ytPlayer.setPlaybackQuality(actual);
       setPlayerStatus(`Requested ${requested === "highres" ? "highest available" : event.target.selectedOptions[0].text} quality; YouTube may adjust it automatically.`);
     });
+    $("#player-pip")?.addEventListener("click", async () => {
+      const video = $("#media-video");
+      try {
+        if (document.pictureInPictureElement === video && document.exitPictureInPicture) await document.exitPictureInPicture();
+        else if (video?.requestPictureInPicture) await video.requestPictureInPicture();
+        else if (typeof video?.webkitSetPresentationMode === "function") video.webkitSetPresentationMode(video.webkitPresentationMode === "picture-in-picture" ? "inline" : "picture-in-picture");
+        else setPlayerStatus("Picture in Picture is unavailable for this video on this device.");
+      } catch (_) { setPlayerStatus("Picture in Picture could not be started."); }
+    });
     $("#player-fullscreen")?.addEventListener("click", async () => {
       const stage = $("#player-media-stage");
       try {
-        if (document.fullscreenElement === stage) await document.exitFullscreen();
-        else if (stage?.requestFullscreen) await stage.requestFullscreen();
+        if (document.fullscreenElement === stage) {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } else if (stage?.requestFullscreen) await stage.requestFullscreen();
         else if (stage?.webkitRequestFullscreen) stage.webkitRequestFullscreen();
-        else setPlayerStatus("Fullscreen is not supported by this browser.");
+        else {
+          const video = $("#media-video");
+          const iframe = $("#youtube-video iframe");
+          if (activeMediaKind === "local" && video?.webkitEnterFullscreen) video.webkitEnterFullscreen();
+          else if (iframe?.requestFullscreen) await iframe.requestFullscreen();
+          else if (iframe?.webkitRequestFullscreen) iframe.webkitRequestFullscreen();
+          else if (video?.requestPictureInPicture) await video.requestPictureInPicture();
+        }
       } catch (_) { setPlayerStatus("The browser did not allow fullscreen playback."); }
     });
     document.addEventListener("fullscreenchange", () => {
@@ -435,14 +473,15 @@
       if (button) { button.textContent = active ? "⤢" : "⛶"; button.setAttribute("aria-label", active ? "Exit fullscreen" : "Enter fullscreen"); }
     });
     $("#player-favorite")?.addEventListener("click", () => {
-      if (!activeYouTubeId) return;
       const active = !$("#player-favorite").classList.contains("is-favorite");
       setFavoriteButton(active);
-      document.dispatchEvent(new CustomEvent("muzixpro:favorite-youtube", { detail: { id: activeYouTubeId, title: $("#video-player-title").textContent, artist: $("#video-player-artist").textContent, active } }));
+      if (activeYouTubeId) document.dispatchEvent(new CustomEvent("muzixpro:favorite-youtube", { detail: { id: activeYouTubeId, title: $("#video-player-title").textContent, artist: $("#video-player-artist").textContent, active } }));
+      else if (activeLocalId) document.dispatchEvent(new CustomEvent("muzixpro:toggle-track-favorite", { detail: { track: { id:activeLocalId, title:$("#video-player-title").textContent, artist:$("#video-player-artist").textContent, kind:"video", art:"" } } }));
     });
     document.addEventListener("muzixpro:youtube-favorite-state", event => setFavoriteButton(!!event.detail?.active));
+    document.addEventListener("muzixpro:favorite-state-changed", event => { if (event.detail?.id === activeLocalId) setFavoriteButton(!!event.detail.active); });
     refresh();
   }
   init();
-  window.MuzixProMedia = Object.freeze({ refresh, addFiles, playItem, playYouTube, closeVideo, deleteItem, getItems: getAll, getURL: item => url(item) });
+  window.MuzixProMedia = Object.freeze({ refresh, addFiles, playItem, playYouTube, closeVideo, deleteItem, getItems: getAll, getURL: item => url(item), replaceItems: async items => { await clearAll(); for (const item of items) await put(item); await refresh(); } });
 })();

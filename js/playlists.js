@@ -48,7 +48,7 @@ async function chooseMedia(id){
  if(f.kind==="file")return alert("This file type cannot be played in a playlist.");
  choose({key:"file:"+f.id,id:f.id,kind:f.kind,title:f.name,artist:"On this device"});
 }
-function chooseYouTube(v){choose({key:"youtube:"+v.id,id:v.id,kind:"youtube",title:v.title,artist:v.artist});}
+function chooseYouTube(v){choose({key:"youtube:"+v.id,id:v.id,kind:"youtube",title:v.title,artist:v.artist,url:`https://www.youtube.com/watch?v=${v.id}`});}
 async function playEntry(p,index){
  const item=p.items[index];if(!item)return;
  sequence=p.items.slice();sequenceIndex=index;

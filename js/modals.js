@@ -26,12 +26,23 @@ function close() {
   previousFocus = null;
 }
 
-function openOptions(trackId) {
+function openOptions(trackId, context = "library") {
   if (!config) return;
   actionSong = config.getSong(trackId);
   if (!actionSong) return;
   const title = $("#sheet-title");
   if (title) title.textContent = actionSong.title;
+  const favorite = $("#action-sheet [data-action=\"favorite\"]");
+  const remove = $("#action-sheet [data-action=\"remove\"]");
+  const download = $("#action-sheet [data-action=\"download\"]");
+  if (context === "favorites") {
+    if (favorite) favorite.hidden = true;
+    if (remove) { remove.hidden = false; remove.textContent = "♥　Remove from Favorites"; }
+  } else {
+    if (favorite) { favorite.hidden = false; favorite.textContent = "♡　Add to Favorites"; }
+    if (remove) { remove.hidden = true; remove.textContent = "×　Remove from Muzix Pro"; }
+  }
+  if (download) download.hidden = actionSong.kind === "youtube" || context === "downloads";
   show($("#action-sheet"), $("#action-sheet [data-action]"));
 }
 

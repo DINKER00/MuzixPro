@@ -40,7 +40,7 @@ function artwork(track) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 function renderTrack(track) {
-  return `<div class="track" data-id="${escapeHTML(track.id)}" role="button" tabindex="0"><img class="cover" src="${escapeHTML(artwork(track))}" alt=""><div><div class="track-title">${escapeHTML(track.title)}</div><div class="track-artist">${escapeHTML(track.artist)}</div></div><button class="more" type="button" data-more="${escapeHTML(track.id)}" aria-label="Options for ${escapeHTML(track.title)}">···</button></div>`;
+  return `<div class="track" data-id="${escapeHTML(track.id)}" data-title="${escapeHTML(track.title)}" data-artist="${escapeHTML(track.artist)}" data-kind="${escapeHTML(track.kind || "audio")}" data-video-id="${escapeHTML(track.videoId || "")}" role="button" tabindex="0"><img class="cover" src="${escapeHTML(artwork(track))}" alt=""><div><div class="track-title">${escapeHTML(track.title)}</div><div class="track-artist">${escapeHTML(track.artist)}</div></div><button class="track-favorite ${track.isFavorite ? "is-favorite" : ""}" type="button" data-favorite-track="${escapeHTML(track.id)}" aria-label="${track.isFavorite ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${String(!!track.isFavorite)}">${track.isFavorite ? "♥" : "♡"}</button><button class="more" type="button" data-more="${escapeHTML(track.id)}" aria-label="Options for ${escapeHTML(track.title)}">···</button></div>`;
 }
 
 function renderTracks(selector, tracks) {

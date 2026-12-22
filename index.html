@@ -43,6 +43,7 @@
 <section id="settings" class="page">
   <div class="section-head"><button type="button" id="settings-back" class="settings-back">← Back</button><h2>Settings</h2><span></span></div>
   <div class="settings-group"><h3>Downloads</h3><label for="download-quality">Preferred video quality</label><select id="download-quality"><option value="360p">360p</option><option value="480p">480p</option><option value="720p">720p</option><option value="1080p">1080p</option></select></div>
+  <div class="settings-group"><h3>Backup</h3><p>Export your Muzix Pro library or restore it from a backup ZIP.</p><div class="backup-actions"><button type="button" id="export-backup">Export ZIP</button><button type="button" id="import-backup">Import ZIP</button><input id="backup-file-input" type="file" accept=".zip,application/zip" hidden></div><p id="backup-status" role="status" aria-live="polite"></p></div>
   <div class="settings-group"><h3>Appearance</h3><label for="theme-mode">Theme</label><select id="theme-mode"><option value="system">Use system setting</option><option value="light">Always light</option><option value="dark">Always dark</option></select><p>System mode follows your device or browser appearance setting.</p></div>
   
 </section>
@@ -56,7 +57,8 @@
 </section>
 
 </main>
-<div class="player" role="region" aria-label="Audio player" hidden><img class="player-cover" id="player-cover" alt="" hidden><div class="player-meta"><b id="player-title"></b><small id="player-artist"></small></div><button type="button" class="play" aria-label="Play">▶</button></div>
+<audio id="muzixpro-audio" playsinline preload="metadata" hidden></audio>
+<div class="player" role="region" aria-label="Audio player" hidden><img class="player-cover" id="player-cover" alt="" hidden><div class="player-meta"><b id="player-title"></b><small id="player-artist"></small></div><button type="button" class="player-favorite-mini" id="audio-player-favorite" aria-label="Add to favorites" aria-pressed="false">♡</button><button type="button" class="play" aria-label="Play">▶</button></div>
 <nav class="nav" aria-label="Main navigation"><div class="nav-inner">
 <button type="button" class="active" data-page="home" aria-current="page"><span>⌂</span>Home</button><button type="button" data-page="search-page"><span>⌕</span>Search</button><button type="button" data-page="library"><span>▤</span>Library</button><button type="button" data-page="downloads"><span>⇩</span>Downloads</button>
 </div></nav>
@@ -92,7 +94,7 @@
 <div id="video-player-modal" class="video-backdrop" hidden>
   <section class="video-dialog" role="dialog" aria-modal="true" aria-labelledby="video-player-title">
     <header class="video-header"><button type="button" id="close-video" class="video-close" aria-label="Back to Muzix Pro">‹</button><div class="video-header-label">NOW PLAYING</div><button type="button" id="player-more" class="video-close" aria-label="More player options" aria-expanded="false" aria-controls="player-adjust-panel">···</button></header>
-    <div class="player-media-stage" id="player-media-stage"><video id="media-video" playsinline preload="metadata"></video><div id="youtube-video" class="youtube-player-host" hidden aria-label="YouTube video playback area"></div><button type="button" id="player-fullscreen" class="player-fullscreen" aria-label="Enter fullscreen" title="Fullscreen">⛶</button></div>
+    <div class="player-media-stage" id="player-media-stage"><video id="media-video" playsinline webkit-playsinline preload="metadata"></video><div id="youtube-video" class="youtube-player-host" hidden aria-label="YouTube video playback area"></div><button type="button" id="player-pip" class="player-pip" aria-label="Picture in Picture" title="Picture in Picture">▣</button><button type="button" id="player-fullscreen" class="player-fullscreen" aria-label="Enter fullscreen" title="Fullscreen">⛶</button></div>
     <div class="dedicated-player-info"><div class="dedicated-player-copy"><h2 id="video-player-title">Video</h2><p id="video-player-artist">YouTube</p></div><button type="button" id="player-favorite" class="player-favorite" aria-label="Add to favorites" aria-pressed="false">♡</button></div>
     <p id="player-status" class="player-status" role="status" aria-live="polite">Ready to play</p>
     <div class="player-progress"><span id="player-current-time">0:00</span><input id="player-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek through media" disabled><span id="player-duration">0:00</span></div>
@@ -118,5 +120,6 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 <script src="js/storage.js" defer></script>
 <script src="js/modals.js" defer></script>
 <script src="js/app.js" defer></script>
+<script src="js/backup.js" defer></script>
 </body>
 </html>
