@@ -105,7 +105,6 @@
       const video = $("#media-video");
       window.MuzixProPlayer.getAudioElement().pause();
       activeMediaKind = "local"; activeYouTubeId = null; activeLocalId = item.id;
-      $("#player-pip").hidden = false;
       setFavoriteButton(!!window.MuzixProAppState?.favorites?.some(track => track.id === item.id));
       $("#video-player-title").textContent = item.name.replace(/\.[^.]+$/, ""); $("#video-player-artist").textContent = "On this device";
       $("#youtube-video").hidden = true; $("#youtube-video").replaceChildren();
@@ -113,6 +112,9 @@
       ytPlayer = null;
       video.controls = false; video.hidden = false; video.pause(); video.src = source; video.load();
       video.setAttribute("autoPictureInPicture", "");
+      video.autoPictureInPicture = true;
+      video.setAttribute("playsinline", "");
+      video.disablePictureInPicture = false;
       $("#player-adjust-panel").hidden = true;
       $("#player-more").setAttribute("aria-expanded", "false");
       $("#player-quality").disabled = true;
@@ -127,6 +129,11 @@
       if ("mediaSession" in navigator && "MediaMetadata" in window) {
         try {
           navigator.mediaSession.metadata = new MediaMetadata({ title: item.name, artist: "On this device", album: "MuzixPro" });
+          navigator.mediaSession.setActionHandler("play", () => video.play().catch(() => {}));
+          navigator.mediaSession.setActionHandler("pause", () => video.pause());
+          navigator.mediaSession.setActionHandler("seekbackward", details => { video.currentTime = Math.max(0, video.currentTime - (details.seekOffset || 10)); });
+          navigator.mediaSession.setActionHandler("seekforward", details => { video.currentTime = Math.min(video.duration || Infinity, video.currentTime + (details.seekOffset || 10)); });
+          navigator.mediaSession.setActionHandler("seekto", details => { if (Number.isFinite(details.seekTime)) video.currentTime = details.seekTime; });
           navigator.mediaSession.playbackState = video.paused ? "paused" : "playing";
           navigator.mediaSession.setActionHandler("play", () => video.play());
           navigator.mediaSession.setActionHandler("pause", () => video.pause());
@@ -184,6 +191,16 @@
     const n = Math.max(0, Math.floor(Number(value)));
     return `${Math.floor(n / 60)}:${String(n % 60).padStart(2,"0")}`;
   };
+  function notifyMiniPlayer(playing) {
+    const video = activeMediaKind === "youtube";
+    const title = video ? ($("#video-player-title")?.textContent || "Video") : ($("#video-player-title")?.textContent || "Video");
+    const artist = $("#video-player-artist")?.textContent || (video ? "YouTube" : "On this device");
+    document.dispatchEvent(new CustomEvent("muzixpro:video-player-state", { detail: {
+      active: !!(activeYouTubeId || activeLocalId), id: activeYouTubeId ? `youtube:${activeYouTubeId}` : activeLocalId,
+      title, artist, kind: video ? "youtube" : "video", playing: !!playing,
+      art: ""
+    }}));
+  }
   function syncPlayerUI(current, duration, playing) {
     const seek = $("#player-seek");
     const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
@@ -200,6 +217,7 @@
       button.setAttribute("aria-label", playing ? "Pause" : "Play");
       button.title = playing ? "Pause" : "Play";
     }
+    notifyMiniPlayer(playing);
   }
   function playerSnapshot() {
     if (activeMediaKind === "youtube" && ytPlayer?.getCurrentTime) {
@@ -211,7 +229,6 @@
   function startPlayerTicker() {
     clearInterval(window.__muzixPlayerTicker);
     window.__muzixPlayerTicker = setInterval(() => {
-      if ($("#video-player-modal").hidden) return;
       const snapshot = playerSnapshot();
       syncPlayerUI(snapshot.current, snapshot.duration, snapshot.playing);
     }, 250);
@@ -239,7 +256,6 @@
     activeYouTubeId = videoId;
     activeLocalId = null;
     activeMediaKind = "youtube";
-    $("#player-pip").hidden = true;
     window.MuzixProPlayer.getAudioElement().pause();
     video.pause(); video.removeAttribute("src"); video.load(); video.hidden = true;
     frame.hidden = false;
@@ -268,6 +284,7 @@
         navigator.mediaSession.setActionHandler("seekforward", details => ytPlayer?.seekTo(ytPlayer.getCurrentTime() + (details.seekOffset || 10), true));
       } catch (_) {}
     }
+    notifyMiniPlayer(false);
     document.dispatchEvent(new CustomEvent("muzixpro:youtube-player-open", { detail: { id: videoId, title:title || "YouTube video", artist:artist || "YouTube" } }));
     startPlayerTicker();
     try {
@@ -281,13 +298,14 @@
       frame.replaceChildren();
       ytPlayer = new YT.Player(frame, {
         width: "100%", height: "100%", videoId,
-        playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, iv_load_policy: 3, enablejsapi: 1, origin: location.origin },
+        playerVars: { autoplay: 1, controls: 1, fs: 1, playsinline: 1, rel: 0, iv_load_policy: 3, modestbranding: 1, cc_load_policy: 0, enablejsapi: 1, origin: location.origin, widget_referrer: location.origin },
         events: {
           onReady: event => {
             if (activeYouTubeId !== videoId) { event.target.stopVideo(); return; }
             const iframe = event.target.getIframe?.();
             if (iframe) { iframe.title = `YouTube video: ${title || "Video"}`; iframe.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen"); iframe.setAttribute("allowfullscreen", ""); iframe.style.width = "100%"; iframe.style.height = "100%"; iframe.style.border = "0"; }
             setPlayerStatus("Ready");
+            notifyMiniPlayer(false);
             event.target.playVideo();
             syncPlayerUI(event.target.getCurrentTime(), event.target.getDuration(), false);
           },
@@ -307,7 +325,7 @@
       fallback.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       fallback.allowFullscreen = true;
       fallback.style.width = "100%"; fallback.style.height = "100%"; fallback.style.border = "0";
-      fallback.src = `https://www.youtube.com/embed/${videoId}?autoplay=0&playsinline=1&controls=1&rel=0`;
+      fallback.src = `https://www.youtube.com/embed/${videoId}?autoplay=0&playsinline=1&controls=1&fs=1&rel=0&iv_load_policy=3&modestbranding=1&cc_load_policy=0&widget_referrer=${encodeURIComponent(location.origin)}`;
       frame.replaceChildren(fallback);
       setPlayerStatus("Custom controls could not connect; YouTube's built-in controls are available instead.");
       const toggle = $("#player-toggle");
@@ -317,34 +335,17 @@
     }
   }
   function closeVideo() {
-    clearInterval(window.__muzixPlayerTicker);
-    const video = $("#media-video");
-    video.pause(); video.removeAttribute("src"); video.load(); video.hidden = false;
-    if (ytPlayer?.destroy) { try { ytPlayer.destroy(); } catch (_) {} }
-    ytPlayer = null;
-    const youtube = $("#youtube-video");
-    if (youtube) { youtube.replaceChildren(); youtube.hidden = true; }
-    activeYouTubeId = null;
-    activeLocalId = null;
-    activeMediaKind = "local";
-    isSeeking = false;
+    // Returning to the app should only dismiss the expanded player. Keep the active
+    // media element/YouTube iframe alive so playback and the mini-player continue.
     $("#video-player-modal").hidden = true;
-    $("#player-toggle").disabled = false;
-    $("#player-seek").disabled = true;
-    $("#player-back-10").disabled = false;
-    $("#player-forward-10").disabled = false;
-    if ("mediaSession" in navigator) { try { navigator.mediaSession.playbackState = "none"; } catch (_) {} window.MuzixProPlayer.restoreMediaSession(); }
-  }
-  async function attemptPictureInPicture() {
-    const video = $("#media-video");
-    if (!video || video.paused || video.ended) return;
-    try {
-      if (document.pictureInPictureEnabled && video.requestPictureInPicture && document.pictureInPictureElement !== video) await video.requestPictureInPicture();
-      else if (typeof video.webkitSetPresentationMode === "function" && video.webkitPresentationMode !== "picture-in-picture") video.webkitSetPresentationMode("picture-in-picture");
-    } catch (_) { /* OS/browser may deny automatic PiP without a user gesture. */ }
+    const snapshot = playerSnapshot();
+    notifyMiniPlayer(snapshot.playing);
+    if ("mediaSession" in navigator) {
+      try { navigator.mediaSession.playbackState = snapshot.playing ? "playing" : "paused"; } catch (_) {}
+    }
   }
   function init() {
-    document.addEventListener("muzixpro:audio-started", () => $("#media-video")?.pause());
+    document.addEventListener("muzixpro:audio-started", () => { $("#media-video")?.pause(); ytPlayer?.pauseVideo?.(); });
     $("#media-video")?.addEventListener("play", () => { if ("mediaSession" in navigator) try { navigator.mediaSession.playbackState = "playing"; } catch (_) {} });
     $("#media-video")?.addEventListener("pause", () => { if ("mediaSession" in navigator) try { navigator.mediaSession.playbackState = "paused"; } catch (_) {} });
     const input = $("#media-file-input");
@@ -358,12 +359,10 @@
     });
     $("#close-video")?.addEventListener("click", closeVideo);
     $("#video-player-modal")?.addEventListener("click", event => { if (event.target.id === "video-player-modal") closeVideo(); });
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") attemptPictureInPicture(); });
-    window.addEventListener("pagehide", attemptPictureInPicture);
     $("#media-video")?.addEventListener("webkitpresentationmodechanged", () => {});
     $("#media-video")?.addEventListener("timeupdate", e => syncPlayerUI(e.target.currentTime, e.target.duration, !e.target.paused));
-    $("#media-video")?.addEventListener("play", () => syncPlayerUI(videoTime(), videoDuration(), true));
-    $("#media-video")?.addEventListener("pause", () => syncPlayerUI(videoTime(), videoDuration(), false));
+    $("#media-video")?.addEventListener("play", () => { syncPlayerUI(videoTime(), videoDuration(), true); if ("mediaSession" in navigator) try { navigator.mediaSession.playbackState = "playing"; } catch (_) {} });
+    $("#media-video")?.addEventListener("pause", () => { syncPlayerUI(videoTime(), videoDuration(), false); if ("mediaSession" in navigator) try { navigator.mediaSession.playbackState = "paused"; } catch (_) {} });
     function videoTime(){return $("#media-video")?.currentTime || 0;} function videoDuration(){return $("#media-video")?.duration || 0;}
     $("#player-toggle")?.addEventListener("click", () => {
       if (activeMediaKind === "youtube") {
@@ -440,35 +439,45 @@
       ytPlayer.setPlaybackQuality(actual);
       setPlayerStatus(`Requested ${requested === "highres" ? "highest available" : event.target.selectedOptions[0].text} quality; YouTube may adjust it automatically.`);
     });
-    $("#player-pip")?.addEventListener("click", async () => {
-      const video = $("#media-video");
-      try {
-        if (document.pictureInPictureElement === video && document.exitPictureInPicture) await document.exitPictureInPicture();
-        else if (video?.requestPictureInPicture) await video.requestPictureInPicture();
-        else if (typeof video?.webkitSetPresentationMode === "function") video.webkitSetPresentationMode(video.webkitPresentationMode === "picture-in-picture" ? "inline" : "picture-in-picture");
-        else setPlayerStatus("Picture in Picture is unavailable for this video on this device.");
-      } catch (_) { setPlayerStatus("Picture in Picture could not be started."); }
+    document.addEventListener("muzixpro:video-toggle", () => {
+      if (activeMediaKind === "youtube") {
+        if (!ytPlayer?.getPlayerState) return;
+        ytPlayer.getPlayerState() === 1 ? ytPlayer.pauseVideo() : ytPlayer.playVideo();
+      } else {
+        const video = $("#media-video");
+        if (video.paused) video.play().catch(() => {}); else video.pause();
+      }
+    });
+    document.addEventListener("muzixpro:video-reopen", () => {
+      if (!activeYouTubeId && !activeLocalId) return;
+      $("#video-player-modal").hidden = false;
+      startPlayerTicker();
+      const snapshot = playerSnapshot(); syncPlayerUI(snapshot.current, snapshot.duration, snapshot.playing);
     });
     $("#player-fullscreen")?.addEventListener("click", async () => {
       const stage = $("#player-media-stage");
+      const video = $("#media-video");
+      const iframe = $("#youtube-video iframe");
       try {
-        if (document.fullscreenElement === stage) {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
           if (document.exitFullscreen) await document.exitFullscreen();
           else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-        } else if (stage?.requestFullscreen) await stage.requestFullscreen();
-        else if (stage?.webkitRequestFullscreen) stage.webkitRequestFullscreen();
-        else {
-          const video = $("#media-video");
-          const iframe = $("#youtube-video iframe");
-          if (activeMediaKind === "local" && video?.webkitEnterFullscreen) video.webkitEnterFullscreen();
-          else if (iframe?.requestFullscreen) await iframe.requestFullscreen();
-          else if (iframe?.webkitRequestFullscreen) iframe.webkitRequestFullscreen();
-          else if (video?.requestPictureInPicture) await video.requestPictureInPicture();
+          return;
         }
-      } catch (_) { setPlayerStatus("The browser did not allow fullscreen playback."); }
+        if (activeMediaKind === "local" && video?.webkitEnterFullscreen) {
+          video.webkitEnterFullscreen();
+          return;
+        }
+        if (stage?.requestFullscreen) { await stage.requestFullscreen(); return; }
+        if (stage?.webkitRequestFullscreen) { stage.webkitRequestFullscreen(); return; }
+        if (iframe?.requestFullscreen) { await iframe.requestFullscreen(); return; }
+        if (iframe?.webkitRequestFullscreen) { iframe.webkitRequestFullscreen(); return; }
+        // The YouTube iframe's own fullscreen control is enabled as a native fallback.
+        setPlayerStatus("Use the YouTube player's fullscreen control on this device.");
+      } catch (_) { setPlayerStatus("Use the video player's fullscreen control on this device."); }
     });
     document.addEventListener("fullscreenchange", () => {
-      const active = document.fullscreenElement === $("#player-media-stage");
+      const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
       const button = $("#player-fullscreen");
       if (button) { button.textContent = active ? "⤢" : "⛶"; button.setAttribute("aria-label", active ? "Exit fullscreen" : "Enter fullscreen"); }
     });

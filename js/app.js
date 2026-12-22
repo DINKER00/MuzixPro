@@ -13,7 +13,7 @@
     state.recentlyPlayed = realUserItems(stored.recentlyPlayed).slice(0, 15);
     state.settings = stored.settings || state.settings;
   }
-  function findSong(id) { return state.downloads.find(track => track.id === id) || state.favorites.find(track => track.id === id); }
+  function findSong(id) { return state.downloads.find(track => track.id === id) || state.favorites.find(track => track.id === id) || state.recentlyPlayed.find(track => track.id === id); }
   function renderLibrary() { renderTracks("#library-list", state.favorites.map(track => ({ ...track, isFavorite: true }))); const count = $("#favorites-count"); if (count) count.textContent = `${state.favorites.length} ${state.favorites.length === 1 ? "song" : "songs"}`; }
   async function playTrack(id) {
     let track = findSong(id);
@@ -78,7 +78,7 @@
       save(); renderLibrary(); renderTracks("#recent-list", state.recentlyPlayed); window.MuzixProMedia.refresh(); window.MuzixProPlaylists.render(); return;
     }
     const more = event.target.closest("[data-more]");
-    if (more) { event.stopPropagation(); const row = more.closest(".track"); window.MuzixProModals.openOptions(more.dataset.more, row?.closest("#library-list") ? "favorites" : "library"); return; }
+    if (more) { event.stopPropagation(); const row = more.closest(".track"); window.MuzixProModals.openOptions(more.dataset.more, row?.closest("#library-list") ? "favorites" : row?.closest("#recent-list") ? "recent" : row?.closest("#download-list") ? "downloads" : "library"); return; }
     const row = event.target.closest(".track");
     if (row) playTrack(row.dataset.id);
   });
@@ -147,9 +147,11 @@
     onFavorite: track => { if (window.MuzixProLibrary.addFavorite(state, track)) { save(); renderLibrary();
   window.MuzixProPlaylists.render(); } },
     onDownload: track => { if (window.MuzixProDownloads.add(state, track)) save(); window.MuzixProDownloads.render(state, renderTracks); },
-    onRemove: async track => {
-      state.favorites = state.favorites.filter(x => x.id !== track.id);
-      save(); renderLibrary(); window.MuzixProPlaylists.render(); window.MuzixProMedia.refresh();
+    onRemove: async (track, context) => {
+      if (context === "recent") state.recentlyPlayed = state.recentlyPlayed.filter(x => x.id !== track.id);
+      else if (context === "favorites") state.favorites = state.favorites.filter(x => x.id !== track.id);
+      else return;
+      save(); renderLibrary(); renderTracks("#recent-list", state.recentlyPlayed); window.MuzixProPlaylists.render(); window.MuzixProMedia.refresh();
     }
   });
 })();

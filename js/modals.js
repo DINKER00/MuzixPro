@@ -3,6 +3,7 @@
 const $ = selector => document.querySelector(selector);
 let config = null;
 let actionSong = null;
+let actionContext = "library";
 let previousFocus = null;
 
 function focusableIn(dialog) {
@@ -30,6 +31,7 @@ function openOptions(trackId, context = "library") {
   if (!config) return;
   actionSong = config.getSong(trackId);
   if (!actionSong) return;
+  actionContext = context;
   const title = $("#sheet-title");
   if (title) title.textContent = actionSong.title;
   const favorite = $("#action-sheet [data-action=\"favorite\"]");
@@ -40,7 +42,7 @@ function openOptions(trackId, context = "library") {
     if (remove) { remove.hidden = false; remove.textContent = "♥　Remove from Favorites"; }
   } else {
     if (favorite) { favorite.hidden = false; favorite.textContent = "♡　Add to Favorites"; }
-    if (remove) { remove.hidden = true; remove.textContent = "×　Remove from Muzix Pro"; }
+    if (remove) { remove.hidden = context !== "recent"; remove.textContent = "×　Remove from Recently Played"; }
   }
   if (download) download.hidden = actionSong.kind === "youtube" || context === "downloads";
   show($("#action-sheet"), $("#action-sheet [data-action]"));
@@ -67,7 +69,7 @@ function handleAction(action) {
   if (action === "play") config.onPlay(actionSong.id);
   if (action === "favorite") config.onFavorite(actionSong);
   if (action === "download") config.onDownload(actionSong);
-  if (action === "remove") config.onRemove?.(actionSong);
+  if (action === "remove") config.onRemove?.(actionSong, actionContext);
   close();
 }
 

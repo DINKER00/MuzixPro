@@ -61,3 +61,7 @@ The first-launch privacy explanation uses the browser native JavaScript `alert()
 
 ## Playlists
 MuzixPro supports persistent audio and video playlists. Create playlists from the Library page. Use the plus control beside downloaded files or YouTube search results to add compatible media. Playlist entries can be removed and reordered; playlists can be renamed, deleted, played, or shuffled. Audio playlists accept YouTube items and downloaded audio/video files (downloaded video files are played audio-only). Video playlists accept downloaded video files and use the native video player.
+
+## App-scoped network filtering
+
+The service worker applies a conservative, hostname-based third-party request filter using cached EasyList, EasyPrivacy, and AdGuard Tracking Protection subscriptions plus an offline baseline. Filter subscriptions refresh at most once per 24 hours and the last known-good copy is retained if an update fails. Implementation scope, parser coverage, and limitations are documented in `PRIVACY_FILTERS.md`; this is not a browser-wide extension or a guarantee that every ad or tracker is blocked.

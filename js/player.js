@@ -6,6 +6,8 @@ const audio = document.getElementById("muzixpro-audio") || new Audio();
 audio.preload = "metadata";
 audio.setAttribute("playsinline", "");
 let currentTrack = null;
+let videoTrack = null;
+let videoPlaying = false;
 let queue = [];
 let queueIndex = -1;
 const $ = selector => document.querySelector(selector);
@@ -16,7 +18,7 @@ function setStatus(message) {
 }
 
 function updateMediaSession() {
-  if (!("mediaSession" in navigator) || !currentTrack || !("MediaMetadata" in window)) return;
+  if (!("mediaSession" in navigator) || !currentTrack || videoTrack || !("MediaMetadata" in window)) return;
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: currentTrack.title || "Unknown track",
@@ -31,27 +33,30 @@ function updateMediaSession() {
 
 function render() {
   const player = $(".player");
-  if (player) player.hidden = !currentTrack;
-  if (!currentTrack) return;
+  const activeTrack = videoTrack || currentTrack;
+  if (player) player.hidden = !activeTrack;
+  if (!activeTrack) return;
   const cover = $("#player-cover");
   const title = $("#player-title");
   const artist = $("#player-artist");
   const button = document.querySelector(".player .play");
-  if (cover) { cover.src = currentTrack.art || window.MuzixProUI?.artwork(currentTrack) || ""; cover.hidden = !cover.src; }
-  if (title) title.textContent = currentTrack.title || "Unknown track";
-  if (artist) artist.textContent = currentTrack.artist || "Unknown artist";
+  if (cover) { cover.src = activeTrack.art || window.MuzixProUI?.artwork(activeTrack) || ""; cover.hidden = !cover.src; }
+  if (title) title.textContent = activeTrack.title || "Unknown track";
+  if (artist) artist.textContent = activeTrack.artist || "Unknown artist";
+  const playing = videoTrack ? videoPlaying : !audio.paused;
   if (button) {
-    button.textContent = audio.paused ? "▶" : "Ⅱ";
-    button.setAttribute("aria-label", audio.paused ? "Play" : "Pause");
+    button.textContent = playing ? "Ⅱ" : "▶";
+    button.setAttribute("aria-label", playing ? "Pause" : "Play");
   }
-  updateMediaSession();
+  if (!videoTrack) updateMediaSession();
   const favorite = $("#audio-player-favorite");
-  const isFavorite = !!window.MuzixProAppState?.favorites?.some(item => item.id === currentTrack.id);
+  const isFavorite = !!window.MuzixProAppState?.favorites?.some(item => item.id === activeTrack.id);
   if (favorite) { favorite.textContent = isFavorite ? "♥" : "♡"; favorite.classList.toggle("is-favorite", isFavorite); favorite.setAttribute("aria-pressed", String(isFavorite)); favorite.setAttribute("aria-label", isFavorite ? "Remove from favorites" : "Add to favorites"); }
 }
 
 async function play(track, tracks) {
   if (!track || !track.id) return false;
+  videoTrack = null; videoPlaying = false;
   if (Array.isArray(tracks) && tracks.length) queue = tracks.slice();
   else if (!queue.some(item => item.id === track.id)) queue = [track];
   queueIndex = queue.findIndex(item => item.id === track.id);
@@ -104,10 +109,25 @@ document.addEventListener("muzixpro:play", event => {
 document.addEventListener("muzixpro:favorite-state-changed", event => { if (currentTrack && event.detail?.id === currentTrack.id) render(); });
 $("#audio-player-favorite")?.addEventListener("click", event => {
   event.stopPropagation();
-  if (currentTrack) document.dispatchEvent(new CustomEvent("muzixpro:toggle-track-favorite", { detail: { track: { id:currentTrack.id, title:currentTrack.title, artist:currentTrack.artist, kind:currentTrack.kind || "audio", art:currentTrack.art || "" } } }));
+  const track = videoTrack || currentTrack;
+  if (track) document.dispatchEvent(new CustomEvent("muzixpro:toggle-track-favorite", { detail: { track: { id:track.id, title:track.title, artist:track.artist, kind:track.kind || "audio", art:track.art || "" } } }));
 });
 const playButton = document.querySelector(".player .play");
-playButton?.addEventListener("click", () => { if (currentTrack) toggle(); });
+playButton?.addEventListener("click", () => {
+  if (videoTrack) document.dispatchEvent(new Event("muzixpro:video-toggle"));
+  else if (currentTrack) toggle();
+});
+$("#player-title")?.addEventListener("click", () => { if (videoTrack) document.dispatchEvent(new Event("muzixpro:video-reopen")); });
+$("#player-artist")?.addEventListener("click", () => { if (videoTrack) document.dispatchEvent(new Event("muzixpro:video-reopen")); });
+document.addEventListener("muzixpro:video-player-state", event => {
+  const detail = event.detail || {};
+  if (!detail.active) { videoTrack = null; videoPlaying = false; }
+  else {
+    videoTrack = { id:detail.id, title:detail.title, artist:detail.artist, kind:detail.kind || "video", art:detail.art || "" };
+    videoPlaying = !!detail.playing;
+  }
+  render();
+});
 
 if ("mediaSession" in navigator) {
   const actions = {
