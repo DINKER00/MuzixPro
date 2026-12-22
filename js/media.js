@@ -61,23 +61,30 @@
       const row = document.createElement("div"); row.className = "media-row";
       const open = document.createElement("button"); open.type = "button"; open.className = "media-play"; open.dataset.openFile = item.id;
       open.setAttribute("aria-label", `${item.kind === "file" ? "Download" : "Play"} ${item.name}`);
-      const icon = document.createElement("span"); icon.className = "media-kind"; icon.textContent = item.kind === "video" ? "▣" : item.kind === "audio" ? "♫" : "↓";
+      const icon = item.art ? document.createElement("img") : document.createElement("span");
+      if (item.kind === "audio" || item.kind === "video") { icon.src = item.art || window.MuzixProUI.artwork({ title: item.name }); icon.alt = ""; icon.className = "media-kind-art"; }
+      else { icon.className = "media-kind"; icon.textContent = "↓"; }
       const details = document.createElement("span"); details.className = "media-details";
       const title = document.createElement("strong"); title.textContent = item.name;
       const meta = document.createElement("small"); meta.textContent = `${item.kind === "video" ? "Video" : item.kind === "audio" ? "Audio" : "File"} · ${size(item.size)}`;
       details.append(title, meta); open.append(icon, details);
       const add = document.createElement("button"); add.type = "button"; add.className = "media-remove"; add.dataset.addPlaylist = item.id; add.textContent = "+"; add.setAttribute("aria-label", `Add ${item.name} to playlist`);
+      const fav = document.createElement("button"); fav.type = "button"; fav.className = "media-remove media-favorite"; fav.dataset.favoriteFile = item.id; fav.textContent = "♡"; fav.setAttribute("aria-label", `Add ${item.name} to favorites`);
       const del = document.createElement("button"); del.type = "button"; del.className = "media-remove"; del.dataset.removeFile = item.id; del.textContent = "×"; del.setAttribute("aria-label", `Remove ${item.name}`);
-      row.append(open, add, del); list.append(row);
+      row.append(open, add, fav, del); list.append(row);
     }
   }
   async function refresh() { try { render(await getAll()); } catch (error) { render([]); message(error.message || "Local file storage is unavailable."); } }
   async function addFiles(files) {
-    if (!files.length) return;
+    if (!files.length) return true;
     try {
       for (const file of files) await put({ id: id(), name: file.name, type: file.type || "application/octet-stream", kind: kind(file), size: file.size, addedAt: Date.now(), blob: file });
       await refresh(); message(`${files.length} file${files.length === 1 ? "" : "s"} added to Downloads.`);
-    } catch (error) { message(`Could not save files. Browser storage may be full. ${error.message || ""}`); }
+      return true;
+    } catch (error) {
+      message(`Could not save files. Browser storage may be full. ${error.message || ""}`);
+      return false;
+    }
   }
   async function downloadItem(item) {
     const anchor = document.createElement("a"); anchor.href = url(item); anchor.download = item.name; document.body.append(anchor); anchor.click(); anchor.remove();
@@ -124,7 +131,9 @@
     } catch (error) { message(`Could not open this file. ${error.message || ""}`); }
   }
   async function deleteItem(fileId) {
-    try { await remove(fileId); const cached = objectURLs.get(fileId); if (cached) URL.revokeObjectURL(cached); objectURLs.delete(fileId); await refresh(); }
+    try {
+      document.dispatchEvent(new CustomEvent("muzixpro:file-deleted", { detail: { id: fileId } }));
+      await remove(fileId); const cached = objectURLs.get(fileId); if (cached) URL.revokeObjectURL(cached); objectURLs.delete(fileId); await refresh(); }
     catch (error) { message(`Could not remove this file. ${error.message || ""}`); }
   }
   let ytPlayer = null, activeYouTubeId = null, activeMediaKind = "local";
@@ -324,6 +333,7 @@
     $("#download-list")?.addEventListener("click", event => {
       const add = event.target.closest("[data-add-playlist]"); if (add) { event.stopPropagation(); window.MuzixProPlaylists?.chooseMedia(add.dataset.addPlaylist); return; }
       const del = event.target.closest("[data-remove-file]"); if (del) { event.stopPropagation(); deleteItem(del.dataset.removeFile); return; }
+      const fav = event.target.closest("[data-favorite-file]"); if (fav) { event.stopPropagation(); document.dispatchEvent(new CustomEvent("muzixpro:favorite-file", { detail: { id:fav.dataset.favoriteFile } })); return; }
       const open = event.target.closest("[data-open-file]"); if (open) playItem(open.dataset.openFile);
     });
     $("#close-video")?.addEventListener("click", closeVideo);
@@ -434,5 +444,5 @@
     refresh();
   }
   init();
-  window.MuzixProMedia = Object.freeze({ refresh, addFiles, playItem, playYouTube, closeVideo, getItems: getAll, getURL: item => url(item) });
+  window.MuzixProMedia = Object.freeze({ refresh, addFiles, playItem, playYouTube, closeVideo, deleteItem, getItems: getAll, getURL: item => url(item) });
 })();

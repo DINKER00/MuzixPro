@@ -33,18 +33,18 @@
 <div id="playlist-grid" class="library-grid" aria-live="polite"></div>
 <section id="playlist-detail" hidden><div class="section-head"><button type="button" id="playlist-back">← Playlists</button><h2 id="playlist-detail-title"></h2><button type="button" id="playlist-rename">Rename</button></div>
 <div class="playlist-tools"><button type="button" id="playlist-play">▶ Play</button><button type="button" id="playlist-shuffle">Shuffle</button><button type="button" id="playlist-edit-icon">Edit playlist icon</button><button type="button" id="playlist-delete">Delete playlist</button></div><div id="playlist-items" class="track-list"></div></section>
-<div class="track-list" id="library-list" aria-live="polite"></div>
+<div class="section-head favorites-heading"><h2>Favorites</h2><span class="subtle" id="favorites-count">0 songs</span></div><div class="track-list" id="library-list" aria-live="polite"></div>
 </section>
 <section id="downloads" class="page">
 <div class="section-head"><h2>Downloads</h2><span class="subtle" id="download-count">0 items</span></div>
-<div class="download-import-tools"><button type="button" id="import-media-url">＋ Import media URL</button><p>Import a direct audio or video file URL from a source that permits downloading.</p></div>
+<div class="download-import-tools"><button type="button" id="import-media-url">＋ Import media or URL</button></div>
 <div id="download-list" class="media-list" aria-live="polite"></div>
 </section>
 <section id="settings" class="page">
   <div class="section-head"><button type="button" id="settings-back" class="settings-back">← Back</button><h2>Settings</h2><span></span></div>
-  <div class="settings-group"><h3>Downloads</h3><label for="download-quality">Preferred video quality</label><select id="download-quality"><option value="360p">360p</option><option value="720p">720p</option><option value="1080p">1080p</option><option value="4k">4K</option></select><p>Used when a supported, downloadable video source provides the selected quality.</p></div>
+  <div class="settings-group"><h3>Downloads</h3><label for="download-quality">Preferred video quality</label><select id="download-quality"><option value="360p">360p</option><option value="480p">480p</option><option value="720p">720p</option><option value="1080p">1080p</option></select></div>
   <div class="settings-group"><h3>Appearance</h3><label for="theme-mode">Theme</label><select id="theme-mode"><option value="system">Use system setting</option><option value="light">Always light</option><option value="dark">Always dark</option></select><p>System mode follows your device or browser appearance setting.</p></div>
-  <p class="settings-note">MuzixPro can import direct media-file URLs from sources that permit downloading. YouTube watch/embed links are not direct media files, and this app does not bypass DRM or extract protected streams. Quality selection applies only when a supported source provides selectable versions.</p>
+  
 </section>
 <section id="search-page" class="page">
 <div class="section-head"><h2>Search Results</h2><span class="subtle" id="youtube-result-count"></span></div>
@@ -67,6 +67,7 @@
     <button type="button" data-action="play">▶　Play</button>
     <button type="button" data-action="favorite">♡　Add to Favorites</button>
     <button type="button" data-action="download">↓　Add to Downloads</button>
+    <button type="button" data-action="remove">×　Remove from Muzix Pro</button>
     <button type="button" data-action="close" class="sheet-cancel">Cancel</button>
   </div>
 </div>

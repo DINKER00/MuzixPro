@@ -32,8 +32,15 @@ function refreshEmptyStates() {
   });
 }
 
+function artwork(track) {
+  if (track.art) return track.art;
+  const label = String(track.title || track.name || "♪").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase() || "♪";
+  const safe = label.replace(/[&<>"']/g, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#ff4e70"/><stop offset="1" stop-color="#5a315f"/></linearGradient></defs><rect width="256" height="256" rx="32" fill="url(#g)"/><text x="128" y="151" text-anchor="middle" font-family="Arial,sans-serif" font-size="86" font-weight="700" fill="white">${safe}</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
 function renderTrack(track) {
-  return `<div class="track" data-id="${escapeHTML(track.id)}" role="button" tabindex="0"><img class="cover" src="${escapeHTML(track.art)}" alt=""><div><div class="track-title">${escapeHTML(track.title)}</div><div class="track-artist">${escapeHTML(track.artist)}</div></div><button class="more" type="button" data-more="${escapeHTML(track.id)}" aria-label="Options for ${escapeHTML(track.title)}">···</button></div>`;
+  return `<div class="track" data-id="${escapeHTML(track.id)}" role="button" tabindex="0"><img class="cover" src="${escapeHTML(artwork(track))}" alt=""><div><div class="track-title">${escapeHTML(track.title)}</div><div class="track-artist">${escapeHTML(track.artist)}</div></div><button class="more" type="button" data-more="${escapeHTML(track.id)}" aria-label="Options for ${escapeHTML(track.title)}">···</button></div>`;
 }
 
 function renderTracks(selector, tracks) {
@@ -42,5 +49,5 @@ function renderTracks(selector, tracks) {
   element.innerHTML = tracks.length ? tracks.map(renderTrack).join("") : renderEmptyState();
 }
 
-window.MuzixProUI = Object.freeze({ escapeHTML, renderTrack, renderTracks, renderEmptyState, refreshEmptyStates });
+window.MuzixProUI = Object.freeze({ escapeHTML, artwork, renderTrack, renderTracks, renderEmptyState, refreshEmptyStates });
 })();

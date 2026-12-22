@@ -15,7 +15,7 @@ function load() {
       favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
       playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
       recentlyPlayed: Array.isArray(parsed.recentlyPlayed) ? parsed.recentlyPlayed : [],
-      settings: { downloadQuality: ["360p", "720p", "1080p", "4k"].includes(parsed.settings?.downloadQuality) ? parsed.settings.downloadQuality : "720p", theme: ["system", "light", "dark"].includes(parsed.settings?.theme) ? parsed.settings.theme : "system" }
+      settings: { downloadQuality: ["360p", "480p", "720p", "1080p"].includes(parsed.settings?.downloadQuality) ? parsed.settings.downloadQuality : "720p", theme: ["system", "light", "dark"].includes(parsed.settings?.theme) ? parsed.settings.theme : "system" }
     };
   } catch (error) {
     console.warn("MuzixPro could not load saved data.", error);

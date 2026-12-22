@@ -56,6 +56,7 @@ function handleAction(action) {
   if (action === "play") config.onPlay(actionSong.id);
   if (action === "favorite") config.onFavorite(actionSong);
   if (action === "download") config.onDownload(actionSong);
+  if (action === "remove") config.onRemove?.(actionSong);
   close();
 }
 

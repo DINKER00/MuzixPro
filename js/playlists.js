@@ -92,7 +92,6 @@ function init(appState){state=appState;
  $("#playlist-play")?.addEventListener("click",()=>{const p=active();if(p?.items.length)playEntry(p,0)});
  $("#playlist-shuffle")?.addEventListener("click",()=>{const p=active();if(!p?.items.length)return;const order=p.items.map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}p.items=order.map(i=>p.items[i]);save();renderDetail();playEntry(p,0)});
  $("#playlist-items")?.addEventListener("click",e=>{const b=e.target.closest("[data-entry-action]");if(!b)return;const p=active(),i=Number(b.dataset.index),a=b.dataset.entryAction;if(!p)return;
-  if(a==="download" && p.items[i]?.kind==="youtube"){alert("This is a YouTube watch link, not a downloadable media file. MuzixPro can import direct media-file URLs from sources that permit downloading, but it cannot extract or bypass YouTube playback or DRM protections.");}
   if(a==="play")playEntry(p,i);
   if(a==="remove"){p.items.splice(i,1);save();renderDetail();}
   if(a==="up"&&i>0){[p.items[i-1],p.items[i]]=[p.items[i],p.items[i-1]];save();renderDetail();}
