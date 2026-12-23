@@ -22,6 +22,9 @@ function active(){return state.playlists.find(p=>p.id===currentId)}
 function renderDetail(){
  const p=active();if(!p){currentId=null;render();return;}
  $("#playlist-detail-title").textContent=p.name;
+ const cover=$("#playlist-detail-art");
+ if(cover){cover.replaceChildren();if(p.icon){const img=document.createElement("img");img.src=p.icon;img.alt="";cover.append(img);}else{const glyph=document.createElement("span");glyph.textContent=p.type==="audio"?"♫":"▣";cover.append(glyph);}}
+ const typeLabel=$("#playlist-detail-type");if(typeLabel)typeLabel.textContent=`${p.type==="audio"?"Audio":"Video"} playlist · ${p.items.length} items`;
  const mode=$("#playlist-playback-mode");if(mode)mode.value=p.playbackMode||"order";
  const list=$("#playlist-items");list.replaceChildren();
  p.items.forEach((item,i)=>{

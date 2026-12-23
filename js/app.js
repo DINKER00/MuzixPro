@@ -35,6 +35,20 @@
   }
   load();
   window.MuzixProAppState = state;
+  function updateBottomClearance() {
+    const player = document.querySelector(".player");
+    const nav = document.querySelector(".nav");
+    const playerHeight = player && !player.hidden ? player.getBoundingClientRect().height : 0;
+    const navHeight = nav ? nav.getBoundingClientRect().height : 0;
+    document.documentElement.style.setProperty("--muzix-bottom-clearance", `${Math.ceil(playerHeight + navHeight + 28)}px`);
+  }
+  updateBottomClearance();
+  if ("ResizeObserver" in window) {
+    const layoutObserver = new ResizeObserver(updateBottomClearance);
+    [document.querySelector(".player"), document.querySelector(".nav")].filter(Boolean).forEach(node => layoutObserver.observe(node));
+  }
+  document.addEventListener("muzixpro:audio-started", updateBottomClearance);
+  document.addEventListener("muzixpro:file-deleted", updateBottomClearance);
   const quality = $("#download-quality"), theme = $("#theme-mode"), autoPiP = $("#auto-picture-in-picture");
   function applyTheme() {
     if (state.settings.theme === "system") document.documentElement.removeAttribute("data-theme");
@@ -121,6 +135,7 @@
   document.addEventListener("muzixpro:file-deleted", event => {
     const id = event.detail?.id;
     state.downloads = state.downloads.filter(x => x.id !== id);
+    if (state.current?.id === id) { state.current = null; state.playing = false; }
     state.favorites = state.favorites.filter(x => x.id !== id);
     state.recentlyPlayed = state.recentlyPlayed.filter(x => x.id !== id);
     state.playlists.forEach(p => { p.items = p.items.filter(x => x.id !== id); });
@@ -128,7 +143,7 @@
   });
   document.addEventListener("muzixpro:youtube-player-open", event => {
     const videoId = event.detail?.id || "";
-    const recent = { id:`youtube:${videoId}`, title:event.detail?.title || "YouTube video", artist:event.detail?.artist || "YouTube", kind:"youtube", videoId, url:`https://www.youtube.com/watch?v=${videoId}` };
+    const recent = { id:`youtube:${videoId}`, title:event.detail?.title || "YouTube video", artist:event.detail?.artist || "YouTube", published:event.detail?.published || "", kind:"youtube", videoId, url:`https://www.youtube.com/watch?v=${videoId}` };
     state.recentlyPlayed = [recent, ...state.recentlyPlayed.filter(item => item.id !== recent.id)].slice(0, 15);
     save(); renderTracks("#recent-list", state.recentlyPlayed);
     const id = `youtube:${videoId}`;

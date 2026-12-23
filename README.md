@@ -65,3 +65,10 @@ MuzixPro supports persistent audio and video playlists. Create playlists from th
 ## App-scoped network filtering
 
 The service worker applies a conservative, hostname-based third-party request filter using cached EasyList, EasyPrivacy, and AdGuard Tracking Protection subscriptions plus an offline baseline. Filter subscriptions refresh at most once per 24 hours and the last known-good copy is retained if an update fails. Implementation scope, parser coverage, and limitations are documented in `PRIVACY_FILTERS.md`; this is not a browser-wide extension or a guarantee that every ad or tracker is blocked.
+
+
+## Update: December 2026
+
+This update improves playlist presentation and icon editing, replaces download deletion text with an icon, removes the successful-add notification, clears active playback when its downloaded file is deleted, adds responsive bottom-player scroll clearance, adds provider-backed search pagination, displays YouTube channel/publication metadata, and adds best-effort mobile landscape fullscreen and automatic local-video PiP handling.
+
+Browser restrictions remain: automatic fullscreen and automatic Picture-in-Picture may be denied without a user gesture or unsupported by the browser, especially on iOS. Search pagination depends on the selected public Invidious instance honoring its `page` parameter. These behaviors require browser/device testing.

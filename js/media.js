@@ -72,7 +72,7 @@
       const add = document.createElement("button"); add.type = "button"; add.className = "media-remove"; add.dataset.addPlaylist = item.id; add.textContent = "+"; add.setAttribute("aria-label", `Add ${item.name} to playlist`);
       const favoriteActive = (window.MuzixProAppState?.favorites || []).some(track => track.id === item.id);
       const fav = document.createElement("button"); fav.type = "button"; fav.className = "media-remove media-favorite" + (favoriteActive ? " is-favorite" : ""); fav.dataset.favoriteFile = item.id; fav.textContent = favoriteActive ? "♥" : "♡"; fav.setAttribute("aria-label", favoriteActive ? `Remove ${item.name} from favorites` : `Add ${item.name} to favorites`); fav.setAttribute("aria-pressed", String(favoriteActive));
-      const del = document.createElement("button"); del.type = "button"; del.className = "media-remove"; del.dataset.removeFile = item.id; del.textContent = "Delete"; del.setAttribute("aria-label", `Delete ${item.name} from Muzix Pro`);
+      const del = document.createElement("button"); del.type = "button"; del.className = "media-remove"; del.dataset.removeFile = item.id; del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v7m4-7v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'; del.setAttribute("aria-label", `Delete ${item.name} from Muzix Pro`);
       row.append(open, add, fav, del); list.append(row);
     }
   }
@@ -81,7 +81,7 @@
     if (!files.length) return true;
     try {
       for (const file of files) await put({ id: id(), name: file.name, type: file.type || "application/octet-stream", kind: kind(file), size: file.size, addedAt: Date.now(), blob: file });
-      await refresh(); message(`${files.length} file${files.length === 1 ? "" : "s"} added to Downloads.`);
+      await refresh();
       return true;
     } catch (error) {
       message(`Could not save files. Browser storage may be full. ${error.message || ""}`);
@@ -162,8 +162,30 @@
       const existing = (await getAll()).find(item => item.id === fileId);
       if (!existing) return;
       if (!window.confirm(`Delete "${existing.name}" from Muzix Pro? This removes the stored copy from the app.`)) return;
+      const isActiveLocal = (activeMediaKind === "local" || activeMediaKind === "audio") && activeLocalId === fileId;
+      if (isActiveLocal) {
+        const video = $("#media-video");
+        try { video?.pause(); } catch (_) {}
+        if (video) { video.removeAttribute("src"); video.load(); video.hidden = true; }
+        const audio = window.MuzixProPlayer?.getAudioElement?.();
+        if (audio && window.MuzixProPlayer?.getCurrentTrack?.()?.id === fileId) {
+          audio.pause(); audio.removeAttribute("src"); audio.load();
+        }
+        if (document.pictureInPictureElement === video) {
+          try { await document.exitPictureInPicture(); } catch (_) {}
+        }
+        activeLocalId = null;
+        activeMediaKind = "local";
+        $("#video-player-modal").hidden = true;
+        $("#youtube-video").hidden = true;
+        $("#audio-player-artwork").hidden = true;
+        window.MuzixProPlayer?.clearCurrentTrack?.();
+        if ("mediaSession" in navigator) {
+          try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch (_) {}
+        }
+      }
       await remove(fileId);
-      document.dispatchEvent(new CustomEvent("muzixpro:file-deleted", { detail: { id: fileId } }));
+      document.dispatchEvent(new CustomEvent("muzixpro:file-deleted", { detail: { id: fileId, wasActive: isActiveLocal } }));
       const cached = objectURLs.get(fileId); if (cached) URL.revokeObjectURL(cached); objectURLs.delete(fileId); await refresh(); }
     catch (error) { message(`Could not remove this file. ${error.message || ""}`); }
   }
@@ -300,7 +322,7 @@
     if (state === 0) document.dispatchEvent(new Event("muzixpro:playlist-next"));
     if ("mediaSession" in navigator) { try { navigator.mediaSession.playbackState = state === 1 ? "playing" : state === 2 || state === 0 ? "paused" : "none"; } catch (_) {} }
   }
-  async function playYouTube(videoId, title, artist = "YouTube") {
+  async function playYouTube(videoId, title, artist = "YouTube", metadata = {}) {
     if (!/^[A-Za-z0-9_-]{11}$/.test(String(videoId || ""))) return;
     const video = $("#media-video"), frame = $("#youtube-video");
     if (!video || !frame) return;
@@ -317,7 +339,7 @@
     $("#player-back-10").disabled = false;
     $("#player-forward-10").disabled = false;
     $("#video-player-title").textContent = title || "Video";
-    $("#video-player-artist").textContent = artist || "YouTube";
+    $("#video-player-artist").textContent = [artist || "YouTube", metadata.published].filter(Boolean).join(" · ");
     $("#player-adjust-panel").hidden = true;
     $("#player-more").setAttribute("aria-expanded", "false");
     $("#player-quality").value = "default";
@@ -336,7 +358,7 @@
       } catch (_) {}
     }
     notifyMiniPlayer(false);
-    document.dispatchEvent(new CustomEvent("muzixpro:youtube-player-open", { detail: { id: videoId, title:title || "YouTube video", artist:artist || "YouTube" } }));
+    document.dispatchEvent(new CustomEvent("muzixpro:youtube-player-open", { detail: { id: videoId, title:title || "YouTube video", artist:artist || "YouTube", published: metadata.published || "" } }));
     startPlayerTicker();
     try {
       await loadYouTubeApi();
@@ -410,6 +432,25 @@
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) enterAutomaticPictureInPicture();
     });
+    let landscapeFullscreenPending = false;
+    const enterLandscapeFullscreen = async () => {
+      if (!window.matchMedia?.("(orientation: landscape)").matches || landscapeFullscreenPending) return;
+      const video = $("#media-video");
+      if (activeMediaKind === "audio" || !$("#video-player-modal") || $("#video-player-modal").hidden) return;
+      if (activeMediaKind === "local" && video && !video.paused && !video.ended) {
+        landscapeFullscreenPending = true;
+        try {
+          if (video.webkitEnterFullscreen && !document.fullscreenElement) video.webkitEnterFullscreen();
+          else if (video.requestFullscreen && !document.fullscreenElement) await video.requestFullscreen();
+        } catch (_) { /* Browsers may require a user gesture. */ }
+        finally { setTimeout(() => { landscapeFullscreenPending = false; }, 800); }
+      } else if (activeMediaKind === "youtube" && ytPlayer?.getPlayerState?.() === 1) {
+        const frame = $("#youtube-video")?.querySelector("iframe");
+        try { frame?.requestFullscreen?.(); } catch (_) { /* YouTube/browser gesture policy may block this. */ }
+      }
+    };
+    window.addEventListener("orientationchange", enterLandscapeFullscreen);
+    window.matchMedia?.("(orientation: landscape)").addEventListener?.("change", enterLandscapeFullscreen);
     window.addEventListener("pagehide", () => {
       // Best-effort fallback for browsers that expose PiP on page transitions.
       if (document.hidden) enterAutomaticPictureInPicture();

@@ -24,7 +24,9 @@
       id,
       title: String(item.title || "Untitled video"),
       author: String(item.author || "YouTube creator"),
-      published: String(item.publishedText || ""),
+      published: Number.isFinite(Number(item.published)) && Number(item.published) > 0
+        ? new Date(Number(item.published) * 1000).toLocaleDateString()
+        : String(item.publishedText || ""),
       views: Number(item.viewCount || 0),
       thumbnail: preferred && preferred.url ? preferred.url : `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
     };
@@ -37,19 +39,32 @@
 
     let requestNumber = 0;
     let activeController = null;
+    let activeQuery = "";
+    let activeInstance = "";
+    let nextPage = 2;
+    let hasMore = false;
+    let loadingMore = false;
+    let seenIds = new Set();
+    let currentItems = [];
+    let loadMoreStatus = null;
+    let paginationController = null;
 
     function setStatus(message) { if (status) status.textContent = message; }
     function setBusy(busy) {
       form.setAttribute("aria-busy", String(busy));
     }
-    function render(items) {
-      results.replaceChildren();
+    function render(items, append = false) {
+      if (!append) results.replaceChildren();
       if (count) count.textContent = `${items.length} ${items.length === 1 ? "result" : "results"}`;
       for (const video of items) {
+        if (append && seenIds.has(video.id)) continue;
+        seenIds.add(video.id);
         const button = document.createElement("article");
         button.className = "youtube-result";
         button.dataset.videoId = video.id;
         button.dataset.videoTitle = video.title;
+        button.dataset.videoAuthor = video.author;
+        button.dataset.videoPublished = video.published;
 
         const image = document.createElement("img");
         image.className = "youtube-thumb";
@@ -84,7 +99,7 @@
         button.append(image, body, add, play);
         results.append(button);
       }
-      if (!items.length) {
+      if (!items.length && !append) {
         const empty = document.createElement("p");
         empty.className = "youtube-no-results";
         empty.textContent = "No videos were found for that search. Try a different phrase.";
@@ -92,9 +107,9 @@
       }
     }
 
-    async function requestFromInstance(instance, query, signal) {
+    async function requestFromInstance(instance, query, signal, page = 1) {
       const url = new URL("/api/v1/search", instance);
-      url.search = new URLSearchParams({ q: query, type: "video" }).toString();
+      url.search = new URLSearchParams({ q: query, type: "video", page: String(page) }).toString();
       const response = await fetch(url, {
         method: "GET",
         mode: "cors",
@@ -106,7 +121,7 @@
       if (!response.ok) throw new Error(`Instance returned HTTP ${response.status}`);
       const data = await response.json();
       if (!Array.isArray(data)) throw new Error("Instance returned an unexpected response");
-      return data.map(normalizeVideo).filter(Boolean).slice(0, MAX_RESULTS);
+      return data.map(normalizeVideo).filter(Boolean).slice(0, page === 1 ? MAX_RESULTS : 10);
     }
 
     async function searchYouTube() {
@@ -122,6 +137,10 @@
       activeController?.abort();
       activeController = new AbortController();
       results.replaceChildren();
+      activeQuery = query; activeInstance = ""; nextPage = 2; hasMore = false; loadingMore = false;
+      seenIds = new Set(); currentItems = [];
+      if (loadMoreStatus) { loadMoreStatus.remove(); loadMoreStatus = null; }
+      paginationController?.abort();
       if (count) count.textContent = "";
       setBusy(true);
       setStatus(`Searching YouTube for “${query}”…`);
@@ -142,7 +161,14 @@
               activeController.signal.removeEventListener("abort", cancelAttempt);
             }
             if (thisRequest !== requestNumber) return;
+            activeInstance = instance;
+            currentItems = videos.slice();
+            seenIds = new Set(videos.map(video => video.id));
+            hasMore = videos.length >= 10;
             render(videos);
+            if (videos.length >= 10 && document.documentElement.scrollHeight <= window.innerHeight + 120) {
+              requestAnimationFrame(() => loadNextPage());
+            }
             setStatus(videos.length
               ? `Showing ${videos.length} results for “${query}”. Select a video to play it.`
               : `No videos found for “${query}”.`);
@@ -162,6 +188,41 @@
       }
     }
 
+    async function loadNextPage() {
+      if (!hasMore || loadingMore || !activeQuery || !activeInstance) return;
+      loadingMore = true;
+      if (!loadMoreStatus) { loadMoreStatus = document.createElement("p"); loadMoreStatus.className = "search-pagination-status"; loadMoreStatus.setAttribute("role", "status"); results.after(loadMoreStatus); }
+      loadMoreStatus.textContent = "Loading more results…";
+      const thisRequest = requestNumber;
+      paginationController = new AbortController();
+      const timeout = setTimeout(() => paginationController?.abort(), REQUEST_TIMEOUT_MS);
+      try {
+        const videos = await requestFromInstance(activeInstance, activeQuery, paginationController.signal, nextPage);
+        if (thisRequest !== requestNumber) return;
+        const fresh = videos.filter(video => !seenIds.has(video.id));
+        if (fresh.length) {
+          currentItems.push(...fresh);
+          render(fresh, true);
+          nextPage++;
+          hasMore = videos.length >= 10 && fresh.length > 0;
+          if (count) count.textContent = `${currentItems.length} results`;
+        } else {
+          hasMore = false;
+        }
+        if (!hasMore) loadMoreStatus.textContent = "No more results available.";
+        else loadMoreStatus.textContent = "";
+      } catch (error) {
+        if (thisRequest === requestNumber) { hasMore = false; loadMoreStatus.textContent = "More results are unavailable from this search provider."; }
+      } finally {
+        clearTimeout(timeout);
+        if (thisRequest === requestNumber) loadingMore = false;
+      }
+    }
+    window.addEventListener("scroll", () => {
+      if (!document.querySelector("#search-page")?.classList.contains("active")) return;
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 500) loadNextPage();
+    }, { passive: true });
+
     input.addEventListener("focus", () => navigation.setPage("search-page"));
     form.addEventListener("submit", event => { event.preventDefault(); searchYouTube(); });
     clear.addEventListener("click", () => {
@@ -169,6 +230,9 @@
       activeController?.abort();
       input.value = "";
       results.replaceChildren();
+      activeQuery = ""; activeInstance = ""; hasMore = false; loadingMore = false; seenIds.clear(); currentItems = [];
+      if (loadMoreStatus) { loadMoreStatus.remove(); loadMoreStatus = null; }
+      paginationController?.abort();
       if (count) count.textContent = "";
       setBusy(false);
       setStatus("Enter a search above to find YouTube videos.");
@@ -187,7 +251,7 @@
         return;
       }
       const result = event.target.closest("[data-video-id]");
-      if (result) { window.MuzixProPlaylists?.stopQueue(); window.MuzixProMedia?.playYouTube(result.dataset.videoId, result.dataset.videoTitle); }
+      if (result) { window.MuzixProPlaylists?.stopQueue(); window.MuzixProMedia?.playYouTube(result.dataset.videoId, result.dataset.videoTitle, result.dataset.videoAuthor || "YouTube", { published: result.dataset.videoPublished || "" }); }
     });
   }
 

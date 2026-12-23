@@ -157,5 +157,10 @@ function restoreMediaSession() {
   Object.entries(handlers).forEach(([action, handler]) => { try { navigator.mediaSession.setActionHandler(action, handler); } catch (_) {} });
 }
 
-window.MuzixProPlayer = Object.freeze({ play, toggle, next, restoreMediaSession, getCurrentTrack: () => currentTrack, getAudioElement: () => audio });
+function clearCurrentTrack() {
+  audio.pause(); audio.removeAttribute("src"); audio.load();
+  currentTrack = null; queue = []; queueIndex = -1; videoTrack = null; videoPlaying = false;
+  render();
+}
+window.MuzixProPlayer = Object.freeze({ play, toggle, next, restoreMediaSession, clearCurrentTrack, getCurrentTrack: () => currentTrack, getAudioElement: () => audio });
 })();
