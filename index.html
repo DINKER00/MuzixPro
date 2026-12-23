@@ -31,8 +31,8 @@
 <div class="section-head"><h2>Your Library</h2></div>
 <div class="playlist-create-row"><button type="button" id="create-audio-playlist">＋ Audio playlist</button><button type="button" id="create-video-playlist">＋ Video playlist</button></div>
 <div id="playlist-grid" class="library-grid" aria-live="polite"></div>
-<section id="playlist-detail" hidden><div class="section-head"><button type="button" id="playlist-back">← Playlists</button><h2 id="playlist-detail-title"></h2><button type="button" id="playlist-rename">Rename</button></div>
-<div class="playlist-tools"><button type="button" id="playlist-play">▶ Play</button><button type="button" id="playlist-shuffle">Shuffle</button><button type="button" id="playlist-edit-icon">Edit playlist icon</button><button type="button" id="playlist-delete">Delete playlist</button></div><div id="playlist-items" class="track-list"></div></section>
+<section id="playlist-detail" hidden><div class="section-head playlist-detail-head"><button type="button" id="playlist-back">← Playlists</button><h2 id="playlist-detail-title"></h2><button type="button" id="playlist-menu-toggle" aria-label="Playlist options" aria-expanded="false">···</button></div>
+<div id="playlist-options-menu" class="playlist-options-menu" hidden><button type="button" id="playlist-edit-icon">Edit playlist icon</button><button type="button" id="playlist-rename">Rename playlist</button><button type="button" id="playlist-delete">Delete playlist</button></div><div class="playlist-tools"><button type="button" id="playlist-play">▶ Play</button><label class="playlist-mode-label" for="playlist-playback-mode">Playback order</label><select id="playlist-playback-mode"><option value="order">In playlist order</option><option value="shuffle">Shuffle</option></select></div><div id="playlist-items" class="track-list"></div></section>
 <div class="section-head favorites-heading"><h2>Favorites</h2><span class="subtle" id="favorites-count">0 songs</span></div><div class="track-list" id="library-list" aria-live="polite"></div>
 </section>
 <section id="downloads" class="page">
@@ -43,6 +43,7 @@
 <section id="settings" class="page">
   <div class="section-head"><button type="button" id="settings-back" class="settings-back">← Back</button><h2>Settings</h2><span></span></div>
   <div class="settings-group"><h3>Downloads</h3><label for="download-quality">Preferred video quality</label><select id="download-quality"><option value="360p">360p</option><option value="480p">480p</option><option value="720p">720p</option><option value="1080p">1080p</option></select></div>
+  <div class="settings-group"><h3>Picture in Picture</h3><label class="setting-toggle" for="auto-picture-in-picture"><input id="auto-picture-in-picture" type="checkbox" checked> Automatically enter Picture in Picture</label><p>Picture in Picture only works for downloaded video files.</p></div>
   <div class="settings-group"><h3>Backup</h3><p>Export your Muzix Pro library or restore it from a backup ZIP.</p><div class="backup-actions"><button type="button" id="export-backup">Export ZIP</button><button type="button" id="import-backup">Import ZIP</button><input id="backup-file-input" type="file" accept=".zip,application/zip" hidden></div><p id="backup-status" role="status" aria-live="polite"></p></div>
   <div class="settings-group"><h3>Appearance</h3><label for="theme-mode">Theme</label><select id="theme-mode"><option value="system">Use system setting</option><option value="light">Always light</option><option value="dark">Always dark</option></select><p>System mode follows your device or browser appearance setting.</p></div>
   
@@ -67,13 +68,20 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="sheet-grabber"></div><h3 id="sheet-title">Song options</h3>
     <button type="button" data-action="play">▶　Play</button>
-    <button type="button" data-action="favorite">♡　Add to Favorites</button>
-    <button type="button" data-action="download">↓　Add to Downloads</button>
     <button type="button" data-action="remove">×　Remove from Muzix Pro</button>
     <button type="button" data-action="close" class="sheet-cancel">Cancel</button>
   </div>
 </div>
 
+
+<div id="playlist-picker-dialog" class="sheet-backdrop" hidden>
+  <div class="sheet playlist-picker-sheet" role="dialog" aria-modal="true" aria-labelledby="playlist-picker-title">
+    <div class="sheet-grabber"></div><h3 id="playlist-picker-title">Add to playlist</h3>
+    <label for="playlist-picker-select">Choose a playlist</label><select id="playlist-picker-select"></select>
+    <button type="button" id="playlist-picker-add" class="primary-action">Add to playlist</button>
+    <button type="button" id="playlist-picker-cancel" class="sheet-cancel">Cancel</button>
+  </div>
+</div>
 
 <div id="playlist-icon-editor" class="icon-editor-backdrop" hidden>
   <section class="icon-editor" role="dialog" aria-modal="true" aria-labelledby="icon-editor-title">
@@ -94,7 +102,7 @@
 <div id="video-player-modal" class="video-backdrop" hidden>
   <section class="video-dialog" role="dialog" aria-modal="true" aria-labelledby="video-player-title">
     <header class="video-header"><button type="button" id="close-video" class="video-close" aria-label="Back to Muzix Pro">‹</button><div class="video-header-label">NOW PLAYING</div><div class="video-header-actions"><button type="button" id="player-fullscreen" class="video-close fullscreen-header-button" aria-label="Enter fullscreen" title="Fullscreen">⛶</button><button type="button" id="player-more" class="video-close" aria-label="More player options" aria-expanded="false" aria-controls="player-adjust-panel">···</button></div></header>
-    <div class="player-media-stage" id="player-media-stage"><video id="media-video" playsinline webkit-playsinline preload="metadata"></video><div id="youtube-video" class="youtube-player-host" hidden aria-label="YouTube video playback area"></div></div>
+    <img id="audio-player-artwork" class="audio-player-artwork" alt="Album artwork" hidden><div class="player-media-stage" id="player-media-stage"><video id="media-video" playsinline webkit-playsinline preload="metadata"></video><div id="youtube-video" class="youtube-player-host" hidden aria-label="YouTube video playback area"></div></div>
     <div class="dedicated-player-info"><div class="dedicated-player-copy"><h2 id="video-player-title">Video</h2><p id="video-player-artist">YouTube</p></div><button type="button" id="player-favorite" class="player-favorite" aria-label="Add to favorites" aria-pressed="false">♡</button></div>
     <p id="player-status" class="player-status" role="status" aria-live="polite">Ready to play</p>
     <div class="player-progress"><span id="player-current-time">0:00</span><input id="player-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek through media" disabled><span id="player-duration">0:00</span></div>

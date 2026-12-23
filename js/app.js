@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = selector => document.querySelector(selector);
-  const state = { current: null, playing: false, downloads: [], favorites: [], playlists: [], recentlyPlayed: [], actionSong: null, settings: { downloadQuality: "720p", theme: "system" } };
+  const state = { current: null, playing: false, downloads: [], favorites: [], playlists: [], recentlyPlayed: [], actionSong: null, settings: { downloadQuality: "720p", theme: "system", autoPictureInPicture: true } };
   const renderTracks = (selector, tracks) => window.MuzixProUI.renderTracks(selector, tracks.map(track => ({ ...track, isFavorite: state.favorites.some(item => item.id === track.id) })));
   function save() { window.MuzixProStorage.save(state); }
   function load() {
@@ -16,6 +16,7 @@
   function findSong(id) { return state.downloads.find(track => track.id === id) || state.favorites.find(track => track.id === id) || state.recentlyPlayed.find(track => track.id === id); }
   function renderLibrary() { renderTracks("#library-list", state.favorites.map(track => ({ ...track, isFavorite: true }))); const count = $("#favorites-count"); if (count) count.textContent = `${state.favorites.length} ${state.favorites.length === 1 ? "song" : "songs"}`; }
   async function playTrack(id) {
+    window.MuzixProPlaylists?.stopQueue();
     let track = findSong(id);
     if (!track) {
       try {
@@ -34,13 +35,14 @@
   }
   load();
   window.MuzixProAppState = state;
-  const quality = $("#download-quality"), theme = $("#theme-mode");
+  const quality = $("#download-quality"), theme = $("#theme-mode"), autoPiP = $("#auto-picture-in-picture");
   function applyTheme() {
     if (state.settings.theme === "system") document.documentElement.removeAttribute("data-theme");
     else document.documentElement.setAttribute("data-theme", state.settings.theme);
   }
   if (quality) quality.value = state.settings.downloadQuality;
   if (theme) theme.value = state.settings.theme;
+  if (autoPiP) autoPiP.checked = state.settings.autoPictureInPicture !== false;
   applyTheme();
   const systemTheme = window.matchMedia?.("(prefers-color-scheme: light)");
   systemTheme?.addEventListener?.("change", () => { if (state.settings.theme === "system") applyTheme(); });
@@ -48,6 +50,7 @@
   $("#settings-back")?.addEventListener("click", () => window.MuzixProNavigation.setPage("home"));
   quality?.addEventListener("change", () => { state.settings.downloadQuality = quality.value; save(); });
   theme?.addEventListener("change", () => { state.settings.theme = theme.value; applyTheme(); save(); });
+  autoPiP?.addEventListener("change", () => { state.settings.autoPictureInPicture = autoPiP.checked; save(); document.dispatchEvent(new CustomEvent("muzixpro:auto-pip-setting-changed", { detail: { enabled: autoPiP.checked } })); });
   renderTracks("#recent-list", state.recentlyPlayed);
   renderLibrary();
   window.MuzixProPlaylists.init(state);

@@ -187,7 +187,7 @@
         return;
       }
       const result = event.target.closest("[data-video-id]");
-      if (result) window.MuzixProMedia?.playYouTube(result.dataset.videoId, result.dataset.videoTitle);
+      if (result) { window.MuzixProPlaylists?.stopQueue(); window.MuzixProMedia?.playYouTube(result.dataset.videoId, result.dataset.videoTitle); }
     });
   }
 

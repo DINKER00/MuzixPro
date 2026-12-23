@@ -95,7 +95,7 @@ function next() {
 }
 
 audio.addEventListener("play", () => { render(); updateMediaSession(); document.dispatchEvent(new Event("muzixpro:audio-started")); });
-audio.addEventListener("timeupdate", updateMediaSession);
+audio.addEventListener("timeupdate", () => { updateMediaSession(); document.dispatchEvent(new CustomEvent("muzixpro:audio-player-progress", {detail:{current:audio.currentTime,duration:audio.duration||0,playing:!audio.paused}})); });
 audio.addEventListener("loadedmetadata", updateMediaSession);
 audio.addEventListener("ratechange", updateMediaSession);
 audio.addEventListener("pause", render);
@@ -117,8 +117,10 @@ playButton?.addEventListener("click", () => {
   if (videoTrack) document.dispatchEvent(new Event("muzixpro:video-toggle"));
   else if (currentTrack) toggle();
 });
-$("#player-title")?.addEventListener("click", () => { if (videoTrack) document.dispatchEvent(new Event("muzixpro:video-reopen")); });
-$("#player-artist")?.addEventListener("click", () => { if (videoTrack) document.dispatchEvent(new Event("muzixpro:video-reopen")); });
+$("#player-mini-meta")?.addEventListener("click", () => {
+  if (videoTrack) document.dispatchEvent(new Event("muzixpro:video-reopen"));
+  else if (currentTrack) document.dispatchEvent(new Event("muzixpro:open-audio-player"));
+});
 document.addEventListener("muzixpro:video-player-state", event => {
   const detail = event.detail || {};
   if (!detail.active) { videoTrack = null; videoPlaying = false; }

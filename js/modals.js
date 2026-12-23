@@ -34,17 +34,11 @@ function openOptions(trackId, context = "library") {
   actionContext = context;
   const title = $("#sheet-title");
   if (title) title.textContent = actionSong.title;
-  const favorite = $("#action-sheet [data-action=\"favorite\"]");
   const remove = $("#action-sheet [data-action=\"remove\"]");
-  const download = $("#action-sheet [data-action=\"download\"]");
-  if (context === "favorites") {
-    if (favorite) favorite.hidden = true;
-    if (remove) { remove.hidden = false; remove.textContent = "♥　Remove from Favorites"; }
-  } else {
-    if (favorite) { favorite.hidden = false; favorite.textContent = "♡　Add to Favorites"; }
-    if (remove) { remove.hidden = context !== "recent"; remove.textContent = "×　Remove from Recently Played"; }
+  if (remove) {
+    remove.hidden = context !== "favorites" && context !== "recent";
+    remove.textContent = context === "favorites" ? "♥　Remove from Favorites" : "×　Remove from Recently Played";
   }
-  if (download) download.hidden = actionSong.kind === "youtube" || context === "downloads";
   show($("#action-sheet"), $("#action-sheet [data-action]"));
 }
 
@@ -67,8 +61,6 @@ function handleAction(action) {
   }
   if (!actionSong) return;
   if (action === "play") config.onPlay(actionSong.id);
-  if (action === "favorite") config.onFavorite(actionSong);
-  if (action === "download") config.onDownload(actionSong);
   if (action === "remove") config.onRemove?.(actionSong, actionContext);
   close();
 }
