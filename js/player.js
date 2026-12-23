@@ -106,7 +106,10 @@ document.addEventListener("muzixpro:play", event => {
   play(detail.track, detail.queue);
 });
 
-document.addEventListener("muzixpro:favorite-state-changed", event => { if (currentTrack && event.detail?.id === currentTrack.id) render(); });
+document.addEventListener("muzixpro:favorite-state-changed", event => {
+  const activeTrack = videoTrack || currentTrack;
+  if (activeTrack && event.detail?.id === activeTrack.id) render();
+});
 $("#audio-player-favorite")?.addEventListener("click", event => {
   event.stopPropagation();
   const track = videoTrack || currentTrack;

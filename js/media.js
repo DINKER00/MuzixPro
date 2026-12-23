@@ -344,7 +344,7 @@
     $("#player-more").setAttribute("aria-expanded", "false");
     $("#player-quality").value = "default";
     $("#player-speed").value = "1";
-    setFavoriteButton(false);
+    setFavoriteButton(!!window.MuzixProAppState?.favorites?.some(item => item.id === `youtube:${videoId}`));
     setPlayerStatus("Connecting to YouTube…");
     syncPlayerUI(0, 0, false);
     $("#video-player-modal").hidden = false;
@@ -371,7 +371,7 @@
       frame.replaceChildren();
       ytPlayer = new YT.Player(frame, {
         width: "100%", height: "100%", videoId,
-        playerVars: { autoplay: 1, controls: 1, fs: 1, playsinline: 1, rel: 0, iv_load_policy: 3, modestbranding: 1, cc_load_policy: 0, enablejsapi: 1, origin: location.origin, widget_referrer: location.origin },
+        playerVars: { autoplay: 1, controls: 0, fs: 0, playsinline: 1, rel: 0, iv_load_policy: 3, modestbranding: 1, cc_load_policy: 0, enablejsapi: 1, origin: location.origin, widget_referrer: location.origin },
         events: {
           onReady: event => {
             if (activeYouTubeId !== videoId) { event.target.stopVideo(); return; }
@@ -400,7 +400,7 @@
       fallback.style.width = "100%"; fallback.style.height = "100%"; fallback.style.border = "0";
       fallback.src = `https://www.youtube.com/embed/${videoId}?autoplay=0&playsinline=1&controls=1&fs=1&rel=0&iv_load_policy=3&modestbranding=1&cc_load_policy=0&widget_referrer=${encodeURIComponent(location.origin)}`;
       frame.replaceChildren(fallback);
-      setPlayerStatus("Custom controls could not connect; YouTube's built-in controls are available instead.");
+      setPlayerStatus("YouTube custom controls could not connect; its built-in controls are available as a fallback.");
       const toggle = $("#player-toggle");
       if (toggle) toggle.disabled = true;
       $("#player-back-10").disabled = true;
@@ -612,7 +612,10 @@
       else if (activeLocalId) document.dispatchEvent(new CustomEvent("muzixpro:toggle-track-favorite", { detail: { track: { id:activeLocalId, title:$("#video-player-title").textContent, artist:$("#video-player-artist").textContent, kind:activeMediaKind==="audio"?"audio":"video", art:$("#audio-player-artwork")?.src||"" } } }));
     });
     document.addEventListener("muzixpro:youtube-favorite-state", event => setFavoriteButton(!!event.detail?.active));
-    document.addEventListener("muzixpro:favorite-state-changed", event => { if (event.detail?.id === activeLocalId) setFavoriteButton(!!event.detail.active); });
+    document.addEventListener("muzixpro:favorite-state-changed", event => {
+      const id = event.detail?.id;
+      if (id && (id === activeLocalId || id === `youtube:${activeYouTubeId}`)) setFavoriteButton(!!event.detail.active);
+    });
     refresh();
   }
   init();
