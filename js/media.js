@@ -339,7 +339,11 @@
     $("#player-back-10").disabled = false;
     $("#player-forward-10").disabled = false;
     $("#video-player-title").textContent = title || "Video";
-    $("#video-player-artist").textContent = [artist || "YouTube", metadata.published].filter(Boolean).join(" · ");
+    const publishedDate = metadata.published ? new Date(metadata.published) : null;
+    const publishedLabel = publishedDate && Number.isFinite(publishedDate.getTime())
+      ? new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(publishedDate)
+      : "";
+    $("#video-player-artist").textContent = [artist || "YouTube", publishedLabel].filter(Boolean).join(" · ");
     $("#player-adjust-panel").hidden = true;
     $("#player-more").setAttribute("aria-expanded", "false");
     $("#player-quality").value = "default";

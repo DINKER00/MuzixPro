@@ -55,8 +55,10 @@ footer{text-align:center;color:#666b77;font-size:11px;padding:26px 0 8px}
 .track{cursor:pointer}
 
 /* Minimal text-only empty states shared across library and search sections. */
-.empty-state{display:flex;justify-content:center;align-items:center;padding:18px 0 22px;text-align:center;color:var(--muted)}
-.empty-state p{margin:0;font-size:14px;line-height:1.45}
+.empty-state{display:flex;justify-content:center;align-items:center;width:100%;min-width:0;padding:18px 0 22px;text-align:center;color:var(--muted)}
+.empty-state p{display:block;width:100%;margin:0;text-align:center;font-size:14px;line-height:1.45}
+/* Empty states inside grid-based library sections must span the full grid. */
+.library-grid > .empty-state{grid-column:1 / -1;justify-self:stretch}
 
 /* Stage 14: responsive layout and accessibility refinements. */
 html{scroll-behavior:smooth;scroll-padding-top:16px}

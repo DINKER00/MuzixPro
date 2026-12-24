@@ -1,6 +1,30 @@
 (() => {
 "use strict";
-const emptyMessages = ["Empty.", "Bone dry.", "Nothing, really?"];
+const emptyMessages = [
+  "Empty.",
+  "Bone dry.",
+  "Nothing, really?",
+  "Nada.",
+  "Not a thing.",
+  "Well, that's awkward.",
+  "A whole lot of nothing.",
+  "Crickets.",
+  "Deserted.",
+  "Dusty.",
+  "Gone fishing.",
+  "Zero activity.",
+  "Absolutely zilch.",
+  "The void.",
+  "Nope.",
+  "It's quiet in here.",
+  "Nothing brewing.",
+  "All clear.",
+  "Freshly empty.",
+  "Not much happening.",
+  "Where'd everything go?",
+  "A blank slate.",
+  "Just vibes."
+];
 function chooseEmptyMessage() {
   return emptyMessages[Math.floor(Math.random() * emptyMessages.length)];
 }

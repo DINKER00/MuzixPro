@@ -14,19 +14,45 @@
   const REQUEST_TIMEOUT_MS = 9000;
   const MAX_RESULTS = 20;
 
+  // Invidious documents `published` as a Unix timestamp in seconds.
+  // Keep the raw instant as ISO data; format it only at the point of display.
+  function getPublishedDate(value) {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric) || numeric <= 0) return null;
+    // Be defensive if an instance ever supplies milliseconds instead of seconds.
+    const milliseconds = numeric > 1e12 ? numeric : numeric * 1000;
+    const date = new Date(milliseconds);
+    const earliest = Date.UTC(2005, 0, 1);
+    if (!Number.isFinite(date.getTime()) || date.getTime() < earliest) return null;
+    return date;
+  }
+
+  function formatRelativeDate(date) {
+    if (!date) return "";
+    const seconds = (date.getTime() - Date.now()) / 1000;
+    const absolute = Math.abs(seconds);
+    const units = [
+      [31536000, "year"], [2592000, "month"], [604800, "week"],
+      [86400, "day"], [3600, "hour"], [60, "minute"]
+    ];
+    const [size, unit] = units.find(([size]) => absolute >= size) || [1, "second"];
+    const amount = Math.round(seconds / size);
+    return new Intl.RelativeTimeFormat(undefined, { numeric: "always" }).format(amount, unit);
+  }
+
   function normalizeVideo(item) {
     const id = String(item.videoId || item.id || "");
     if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
     const thumbnails = Array.isArray(item.videoThumbnails) ? item.videoThumbnails : [];
     const preferred = thumbnails.find(image => image.quality === "medium") ||
       thumbnails.find(image => image.quality === "high") || thumbnails[thumbnails.length - 1];
+    const publishedDate = getPublishedDate(item.published);
     return {
       id,
       title: String(item.title || "Untitled video"),
       author: String(item.author || "YouTube creator"),
-      published: Number.isFinite(Number(item.published)) && Number(item.published) > 0
-        ? new Date(Number(item.published) * 1000).toLocaleDateString()
-        : String(item.publishedText || ""),
+      published: publishedDate ? publishedDate.toISOString() : "",
+      publishedLabel: publishedDate ? formatRelativeDate(publishedDate) : String(item.publishedText || ""),
       views: Number(item.viewCount || 0),
       thumbnail: preferred && preferred.url ? preferred.url : `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
     };
@@ -88,7 +114,7 @@
         const meta = document.createElement("span");
         meta.className = "youtube-result-meta";
         const views = video.views ? `${new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(video.views)} views` : "";
-        meta.textContent = [video.published, views].filter(Boolean).join(" · ");
+        meta.textContent = [video.publishedLabel, views].filter(Boolean).join(" · ");
         body.append(title, author, meta);
 
         const play = document.createElement("span");
