@@ -34,7 +34,6 @@ Audio playback uses the browser's HTML5 audio engine. Video playback uses the br
 - `js/navigation.js` — page navigation
 - `js/modals.js` — track action sheet
 - `js/ui.js` — shared rendering and empty states
-- `assets/images/` — matching empty-state illustrations
 
 ## Background playback notes
 

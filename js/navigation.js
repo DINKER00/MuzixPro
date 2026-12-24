@@ -15,7 +15,7 @@ function setPage(id) {
     page.classList.toggle("active", page.id === id);
   });
 
-  // Give empty pages a fresh weighted illustration whenever navigation changes.
+  // Refresh the short empty-state message whenever navigation changes.
   window.MuzixProUI?.refreshEmptyStates();
 }
 

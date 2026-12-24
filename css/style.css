@@ -54,9 +54,8 @@ footer{text-align:center;color:#666b77;font-size:11px;padding:26px 0 8px}
 .sheet .primary-action{background:#f4f4f6;color:#101116;text-align:center;font-weight:700}
 .track{cursor:pointer}
 
-/* Empty library states: illustration and message, without a surrounding card. */
-.empty-state{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0 22px;text-align:center;color:var(--muted)}
-.empty-state-image{display:block;width:min(100%,280px);aspect-ratio:16/9;object-fit:cover;border-radius:14px}
+/* Minimal text-only empty states shared across library and search sections. */
+.empty-state{display:flex;justify-content:center;align-items:center;padding:18px 0 22px;text-align:center;color:var(--muted)}
 .empty-state p{margin:0;font-size:14px;line-height:1.45}
 
 /* Stage 14: responsive layout and accessibility refinements. */
@@ -75,7 +74,6 @@ button:focus-visible,input:focus-visible,a:focus-visible,[role="button"]:focus-v
 .track-title,.track-artist,.player-meta b,.player-meta small{overflow-wrap:anywhere}
 .page{min-width:0}
 .track-list,.library-grid{min-width:0}
-.empty-state-image{max-width:100%;height:auto}
 .sheet{max-height:min(82vh,620px);overflow-y:auto;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 .sheet button{min-height:46px}
 .dialog-sheet input{min-height:46px}

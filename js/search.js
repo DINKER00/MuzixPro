@@ -100,10 +100,7 @@
         results.append(button);
       }
       if (!items.length && !append) {
-        const empty = document.createElement("p");
-        empty.className = "youtube-no-results";
-        empty.textContent = "No videos were found for that search. Try a different phrase.";
-        results.append(empty);
+        results.innerHTML = window.MuzixProUI.renderEmptyState();
       }
     }
 

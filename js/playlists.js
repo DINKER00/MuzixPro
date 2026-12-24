@@ -15,7 +15,7 @@ function render() {
  grid.hidden=!!currentId;
  $("#playlist-detail").hidden=!currentId;
  const library=$("#library"); library?.classList.toggle("playlist-open",!!currentId); document.body.classList.toggle("playlist-detail-open",!!currentId);
- grid.innerHTML=state.playlists.map(p=>`<div class="playlist-card"><button class="playlist playlist-button" data-open-playlist="${esc(p.id)}">${p.icon?`<img class="playlist-art-image" src="${p.icon}" alt="">`:`<span class="playlist-art">${p.type==="audio"?"♫":"▣"}</span>`}<b>${esc(p.name)}</b><small>${p.type==="audio"?"Audio":"Video"} · ${p.items.length} items</small></button></div>`).join("");
+ grid.innerHTML=state.playlists.length ? state.playlists.map(p=>`<div class="playlist-card"><button class="playlist playlist-button" data-open-playlist="${esc(p.id)}">${p.icon?`<img class="playlist-art-image" src="${p.icon}" alt="">`:`<span class="playlist-art">${p.type==="audio"?"♫":"▣"}</span>`}<b>${esc(p.name)}</b><small>${p.type==="audio"?"Audio":"Video"} · ${p.items.length} items</small></button></div>`).join("") : window.MuzixProUI.renderEmptyState();
  if (currentId) renderDetail();
 }
 function active(){return state.playlists.find(p=>p.id===currentId)}
@@ -38,7 +38,7 @@ function renderDetail(){
   [["↑","up"],["↓","down"],["×","remove"]].forEach(([label,action])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.entryAction=action;b.dataset.index=i;b.setAttribute("aria-label",action+" "+(item.title||"media"));controls.append(b)});
   row.append(number,titleWrap,controls);list.append(row);
  });
- if(!p.items.length)list.innerHTML='<p class="media-empty">This playlist is empty. Add media using the + button beside downloaded files or YouTube search results.</p>';
+ if(!p.items.length)list.innerHTML=window.MuzixProUI.renderEmptyState();
 }
 function add(p,item){
  if(p.items.some(x=>x.key===item.key)) return alert("That item is already in this playlist.");

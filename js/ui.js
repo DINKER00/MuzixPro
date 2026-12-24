@@ -1,16 +1,8 @@
 (() => {
 "use strict";
-const emptyStates = [
-  { message: "Drier than the Mojave Desert.", image: "assets/images/mojave-desert.webp", alt: "Illustration of a sunlit Mojave desert" },
-  { message: "Dustier than your attic.", image: "assets/images/dusty-attic.webp", alt: "Illustration of a dusty attic" },
-  { message: "Emptier than a black hole.", image: "assets/images/black-hole.webp", alt: "Illustration of a black hole" }
-];
-function chooseEmptyState() {
-  // Weighted odds: Mojave 60%, dusty attic 30%, black hole 10%.
-  const roll = Math.random() * 100;
-  if (roll < 60) return emptyStates[0];
-  if (roll < 90) return emptyStates[1];
-  return emptyStates[2];
+const emptyMessages = ["Empty.", "Bone dry.", "Nothing, really?"];
+function chooseEmptyMessage() {
+  return emptyMessages[Math.floor(Math.random() * emptyMessages.length)];
 }
 
 function escapeHTML(value) {
@@ -20,8 +12,7 @@ function escapeHTML(value) {
 }
 
 function renderEmptyState() {
-  const state = chooseEmptyState();
-  return `<div class="empty-state"><img class="empty-state-image" src="${state.image}" alt="${state.alt}"><p>${state.message}</p></div>`;
+  return `<div class="empty-state"><p>${chooseEmptyMessage()}</p></div>`;
 }
 
 function refreshEmptyStates() {
